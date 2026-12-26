@@ -84,7 +84,7 @@ export default function LoginForm({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="បញ្ចូលឈ្មោះអ្នកប្រើប្រាស់"
-                className="w-full pl-10 pr-4 py-2.5 sm:py-3 bg-white border border-slate-200 rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3673]/30 focus:border-[#0B3673] transition shadow-xs"
+                className="w-full pl-10 pr-4 py-2.5 sm:py-3 bg-[#f8fafd] border border-[#c9d5e8] rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3673]/30 focus:border-[#0B3673] transition shadow-xs"
               />
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function LoginForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="បញ្ចូលលេខសម្ងាត់"
-                className="w-full pl-10 pr-11 py-2.5 sm:py-3 bg-white border border-slate-200 rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3673]/30 focus:border-[#0B3673] transition shadow-xs"
+                className="w-full pl-10 pr-11 py-2.5 sm:py-3 bg-[#f8fafd] border border-[#c9d5e8] rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3673]/30 focus:border-[#0B3673] transition shadow-xs"
               />
               <button
                 type="button"
@@ -130,7 +130,7 @@ export default function LoginForm({
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 bg-[#0B3673] hover:bg-[#072552] active:scale-[0.99] text-white font-medium py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 group disabled:opacity-75 disabled:pointer-events-none"
+            className="w-full mt-2 bg-gradient-to-r from-[#084a87] to-[#053463] active:scale-[0.99] text-white font-medium py-3 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 group disabled:opacity-75 disabled:pointer-events-none hover:brightness-110 shadow-lg shadow-[#053463]/25"
           >
             {isLoading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -158,10 +158,10 @@ export default function LoginForm({
           <button
             type="button"
             onClick={onOpenScanQr}
-            className="w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-xs hover:border-slate-300"
+            className="w-full py-3 px-4 bg-[#edf2fa] hover:bg-[#e1eaf7] active:bg-[#d5e1f2] border border-[#c9d5e8] text-[#0B3673] rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition"
           >
-            <Camera className="w-4 h-4 text-slate-600" />
-            <span>ស្កេន QR ចូលគណនី</span>
+            <Camera className="w-5 h-5" />
+            <span>ស្កេន QR</span>
           </button>
         </div>
       </div>
