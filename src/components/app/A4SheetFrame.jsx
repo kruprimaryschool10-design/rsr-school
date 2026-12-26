@@ -18,6 +18,7 @@ import {
   downloadAsPDF,
   downloadAsPNG
 } from '../../utils/exportDoc';
+import { fitTablesOneLine } from '../../utils/fitTables';
 import { toKhmerNum } from '../../data/schoolData';
 
 /**
@@ -52,6 +53,7 @@ export default function A4SheetFrame({
     : (isLandscape ? 794 : 1123);
   const defaultSubtitle = `${isA5 ? 'A5' : 'A4'} ${isLandscape ? 'ផ្ដេក' : 'បញ្ឈរ'}`;
 
+  const deskRef = useRef(null);
   const outerRef = useRef(null);
   const innerRef = useRef(null);
 
@@ -63,6 +65,8 @@ export default function A4SheetFrame({
   const viewerRef = useRef(null);
   const cloneMountRef = useRef(null);
   const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
   const [modalFitScale, setModalFitScale] = useState(1);
   const [cloneNaturalHeight, setCloneNaturalHeight] = useState(pageHeight);
   const [pageCount, setPageCount] = useState(1);
@@ -81,6 +85,19 @@ export default function A4SheetFrame({
     if (!outer || !inner) return;
 
     const recalc = () => {
+      // On phones, use the whole screen width: cancel the page's side padding
+      const desk = deskRef.current;
+      if (desk && !desk.closest('.fixed')) {
+        desk.style.marginLeft = '';
+        desk.style.marginRight = '';
+        const screenW = document.documentElement.clientWidth;
+        if (screenW < 640) {
+          const rect = desk.getBoundingClientRect();
+          desk.style.marginLeft = `${-Math.max(0, rect.left)}px`;
+          desk.style.marginRight = `${-Math.max(0, screenW - rect.right)}px`;
+        }
+      }
+
       const availW = outer.clientWidth;
       if (!availW || availW <= 0) return;
 
@@ -119,6 +136,14 @@ export default function A4SheetFrame({
     };
   }, [disabled, paperWidth, pageHeight]);
 
+  // Filled table cells stay on one line; runs after every render because the data may have changed
+  useLayoutEffect(() => {
+    fitTablesOneLine(innerRef.current);
+  });
+  useEffect(() => {
+    document.fonts?.ready?.then(() => fitTablesOneLine(innerRef.current)).catch(() => {});
+  }, []);
+
   // Resolve real DOM sheet inside this frame (or via selector)
   const getLiveTarget = () => {
     if (targetSelector) {
@@ -151,9 +176,11 @@ export default function A4SheetFrame({
         // Make sure table headers/borders & padding match desktop A4 print cleanly
         cloned.style.borderRadius = '0';
         cloned.style.border = 'none';
-        cloned.style.padding = isLandscape ? '18px 22px' : '22px 24px';
+        const phone = window.innerWidth < 640;
+        cloned.style.padding = phone ? '18px 14px' : isLandscape ? '18px 22px' : '22px 24px';
         cloned.style.background = '#ffffff';
         mount.appendChild(cloned);
+        fitTablesOneLine(mount);
 
         const measureClone = () => {
           const h = mount.scrollHeight || mount.offsetHeight || pageHeight;
@@ -187,7 +214,7 @@ export default function A4SheetFrame({
     const updateModalScale = () => {
       const w = viewer.clientWidth;
       if (!w) return;
-      const horizPad = w < 640 ? 12 : 36;
+      const horizPad = w < 640 ? 0 : 36;
       const fit = Math.min(1, Math.max(0.25, (w - horizPad) / paperWidth));
       setModalFitScale(fit);
 
@@ -211,6 +238,48 @@ export default function A4SheetFrame({
       window.removeEventListener('resize', updateModalScale);
     };
   }, [fullscreen, paperWidth, pageHeight]);
+
+  // Two-finger pinch zoom inside the full-screen viewer (the page itself has browser zoom turned off)
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!fullscreen || !viewer) return;
+    let start = null;
+    const distance = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = e => {
+      if (e.touches.length === 2) start = { d: distance(e.touches), zoom: zoomRef.current };
+    };
+    const onMove = e => {
+      if (!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const next = Math.min(4, Math.max(1, start.zoom * (distance(e.touches) / start.d)));
+      const ratio = next / zoomRef.current;
+      const box = viewer.getBoundingClientRect();
+      const x = (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left;
+      const y = (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top;
+      const left = (viewer.scrollLeft + x) * ratio - x;
+      const top = (viewer.scrollTop + y) * ratio - y;
+      setZoom(next);
+      requestAnimationFrame(() => viewer.scrollTo(left, top));
+    };
+    const onEnd = e => {
+      if (e.touches.length < 2) start = null;
+    };
+    viewer.addEventListener('touchstart', onStart, { passive: true });
+    viewer.addEventListener('touchmove', onMove, { passive: false });
+    viewer.addEventListener('touchend', onEnd);
+    viewer.addEventListener('touchcancel', onEnd);
+    return () => {
+      viewer.removeEventListener('touchstart', onStart);
+      viewer.removeEventListener('touchmove', onMove);
+      viewer.removeEventListener('touchend', onEnd);
+      viewer.removeEventListener('touchcancel', onEnd);
+    };
+  }, [fullscreen]);
+
+  const openFullscreen = () => {
+    setZoom(1);
+    setFullscreen(true);
+  };
 
   const handleAction = async kind => {
     if (busy) return;
@@ -245,9 +314,10 @@ export default function A4SheetFrame({
 
   return (
     <div
+      ref={deskRef}
       className={`a4-sheet-desk ${
         showDeskBg
-          ? 'bg-[#e8edf5]/80 p-1.5 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl print:p-0 print:bg-transparent print:rounded-none'
+          ? 'bg-[#e8edf5]/80 py-1.5 sm:p-4 lg:p-5 sm:rounded-3xl print:p-0 print:bg-transparent print:rounded-none'
           : ''
       } ${className}`}
     >
@@ -263,10 +333,7 @@ export default function A4SheetFrame({
           </div>
           <button
             type="button"
-            onClick={() => {
-              setZoom(1);
-              setFullscreen(true);
-            }}
+            onClick={openFullscreen}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0c1729] hover:bg-[#152847] active:scale-[0.98] text-white text-[11px] font-bold shadow-xs transition shrink-0 whitespace-nowrap"
           >
             <Maximize2 className="w-3 h-3" />
@@ -286,6 +353,10 @@ export default function A4SheetFrame({
       >
         <div
           ref={innerRef}
+          onClick={e => {
+            // On phones, tapping the paper opens it full screen (buttons and fields keep working)
+            if (isScaled && !e.target.closest('a, button, input, select, textarea, label')) openFullscreen();
+          }}
           className={`a4-sheet-inner ${isScaled ? 'a4-sheet-scaled-inner' : ''}`}
           style={
             isScaled
@@ -380,7 +451,7 @@ export default function A4SheetFrame({
             {/* Scrollable Dark Paper Viewport */}
             <div
               ref={viewerRef}
-              className={`flex-1 overflow-y-auto overscroll-contain bg-[#0b1220] px-1.5 sm:px-4 pt-2.5 pb-24 ${
+              className={`flex-1 overflow-y-auto overscroll-contain bg-[#0b1220] sm:px-4 sm:pt-2.5 pb-24 ${
                 zoom <= 1 ? 'overflow-x-hidden' : 'overflow-x-auto'
               }`}
             >
@@ -432,7 +503,7 @@ export default function A4SheetFrame({
               </button>
               <button
                 type="button"
-                onClick={() => setZoom(z => Math.min(2.5, +(z + 0.25).toFixed(2)))}
+                onClick={() => setZoom(z => Math.min(4, +(z + 0.25).toFixed(2)))}
                 className="w-8 h-8 rounded-full hover:bg-white/10 text-white flex items-center justify-center transition"
                 title="ពង្រីក"
                 aria-label="ពង្រីក"

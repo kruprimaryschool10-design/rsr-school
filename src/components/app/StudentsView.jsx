@@ -827,18 +827,19 @@ export default function StudentsView({
                           <img
                             src={st.photo}
                             alt={st.name}
-                            className="print-hide w-6 aspect-[4/6] rounded object-cover border border-slate-200 shrink-0"
+                            className="print-hide w-4 aspect-[4/6] rounded object-cover border border-slate-200 shrink-0"
                           />
                         )}
-                        <div className="min-w-0">
-                          <div>{st.name}</div>
+                        <div className="flex items-center gap-2">
+                          <span>{st.name}</span>
                           {st.parentPhone && (
                             <a
                               href={`tel:${st.parentPhone}`}
+                              title={st.parentPhone}
+                              aria-label={`ទូរសព្ទ ${st.parentPhone}`}
                               className="print-hide inline-flex items-center gap-1 text-[10px] font-sans font-semibold text-emerald-700 hover:underline"
                             >
-                              <Phone className="w-2.5 h-2.5" />
-                              <span>{st.parentPhone}</span>
+                              <Phone className="w-3 h-3" />
                             </a>
                           )}
                         </div>

@@ -30,7 +30,7 @@ export default function SheetSignatures({
     <div
       className={`${hiddenOnScreen ? 'hidden print:grid' : 'grid'} ${
         showGuardian ? 'grid-cols-3 gap-4' : 'grid-cols-2 gap-8'
-      } items-stretch pt-2 text-center font-doc-body text-slate-900`}
+      } items-stretch pt-2 break-inside-avoid text-center font-doc-body text-slate-900`}
     >
       {/* Left: Director */}
       <div className="flex flex-col items-center">

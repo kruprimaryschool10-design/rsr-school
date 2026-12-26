@@ -320,34 +320,6 @@
   -webkit-print-color-adjust: exact;
 }
 
-@media print {
-  .rsr-students-sheet {
-    width: 190mm !important;
-    min-height: 277mm;
-    margin: 0 auto !important;
-    padding: 4mm 5mm 3mm 5mm !important;
-    gap: 2mm !important;
-  }
-
-  .rsr-students-sheet table {
-    font-size: 11px !important;
-  }
-
-  .rsr-students-sheet table tbody tr {
-    height: 31px !important;
-  }
-
-  .rsr-students-sheet table th,
-  .rsr-students-sheet table td {
-    padding-top: 3px !important;
-    padding-bottom: 3px !important;
-  }
-
-  .rsr-students-sheet img {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-}
 
 /* Direct PDF & PNG Export Clone Styling — 100% faithful to on-screen tables & content! */
 .rsr-export-clone {
@@ -712,3 +684,15 @@
   }
   .rsr-idcard-page:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Filled cells stay on one line (see src/utils/fitTables.js) */
+table.rsr-one-line tbody td:not([colspan]),
+table.rsr-one-line tfoot td:not([colspan]) { white-space: nowrap; }
+table.rsr-one-line tbody td:not([colspan]) {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  line-height: 1.5 !important;
+}
+table.rsr-tight th,
+table.rsr-tight td { padding-left: 3px !important; padding-right: 3px !important; }
+table.rsr-one-line tbody tr { height: 26px !important; }

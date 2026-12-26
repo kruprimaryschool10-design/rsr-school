@@ -1,6 +1,8 @@
 // Client-side PDF & PNG exporter with perfect Khmer Unicode font shaping
 // Uses html2canvas + jspdf loaded lazily on demand to keep initial bundle small.
 
+import { fitTablesOneLine } from './fitTables';
+
 function sanitizeFileName(name) {
   return String(name || 'RSR_Document')
     .replace(/[\\/:*?"<>|]+/g, '_')
@@ -250,6 +252,8 @@ async function renderTargetToCanvas(target, { orientation = 'portrait', paperSiz
           })
       )
     );
+
+    fitTablesOneLine(host);
 
     // ~290 dpi so the logo and small text stay sharp; long sheets step down to stay under the
     // canvas size limit of phones (about 16.7 million pixels).
@@ -522,39 +526,6 @@ export async function printDocument(target = null, options = {}) {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
     }
-    /* Match on-screen layout, heights, fonts, spacing & borders 1:1 (only prevent page overflow) */
-    .rsr-print-root .rsr-students-sheet table tbody tr {
-      height: 31px;
-    }
-    .rsr-print-root .rsr-students-sheet {
-      gap: 12px !important;
-    }
-    .rsr-print-root .rsr-students-sheet {
-      width: 190mm !important;
-      max-width: 190mm !important;
-      min-height: 277mm;
-      margin: 0 auto !important;
-      padding: 4mm 5mm 3mm 5mm !important;
-      box-sizing: border-box;
-    }
-    .rsr-print-root .rsr-students-sheet table {
-      table-layout: fixed !important;
-      font-size: 11px !important;
-    }
-    .rsr-print-root .rsr-students-sheet table tbody tr {
-      height: 31px !important;
-    }
-    .rsr-print-root .rsr-students-sheet table th,
-    .rsr-print-root .rsr-students-sheet table td {
-      padding-top: 3px !important;
-      padding-bottom: 3px !important;
-    }
-    .rsr-print-root .rsr-students-sheet .pt-6 {
-      padding-top: 14px !important;
-    }
-    .rsr-print-root .rsr-students-sheet .h-16 {
-      height: 48px !important;
-    }
     .rsr-print-root .print-hide,
     .rsr-print-root .print\\:hidden {
       display: none !important;
@@ -619,6 +590,29 @@ export async function printDocument(target = null, options = {}) {
           })
       )
     );
+
+    // Measure at the real printable width, then let the page rules take over again
+    const paperMm = paperSize === 'a5' ? (orientation === 'landscape' ? 210 : 148) : orientation === 'landscape' ? 297 : 210;
+    const widthMm = paperMm - (paperSize === 'a5' ? 8 : 12);
+    mount.style.width = `${widthMm}mm`;
+    fitTablesOneLine(mount);
+
+    // A single sheet that is only a little longer than its page is scaled down to stay on one page
+    const sheets = mount.querySelectorAll('.print-sheet');
+    if (sheets.length === 1) {
+      const pageMm = paperSize === 'a5' ? (orientation === 'landscape' ? 148 : 210) - 8 : (orientation === 'landscape' ? 210 : 297) - 11;
+      const pagePx = (pageMm * 96) / 25.4;
+      sheets[0].style.setProperty('min-height', '0', 'important');
+      const fit = (pagePx * 0.97) / mount.scrollHeight;
+      sheets[0].style.removeProperty('min-height');
+      if (fit < 1 && fit > 0.8) {
+        mount.style.width = `${widthMm / fit}mm`; // scaling leaves more room across, so fit the cells again
+        fitTablesOneLine(mount);
+        mount.style.zoom = fit.toFixed(3);
+        sheets[0].style.setProperty('min-height', '0', 'important');
+      }
+    }
+    mount.style.width = '';
 
     await new Promise(r => setTimeout(r, 150));
 

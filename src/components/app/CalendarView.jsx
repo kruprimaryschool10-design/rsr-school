@@ -198,9 +198,9 @@ export default function CalendarView({ isDirector, settings, dataVersion }) {
               return (
                 <div
                   key={ev.id}
-                  className={`py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${isPast ? 'opacity-65' : ''}`}
+                  className={`py-2 flex items-center justify-between gap-2 ${isPast ? 'opacity-65' : ''}`}
                 >
-                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="px-3 py-1.5 rounded-xl bg-[#e6eef8] text-[#053463] text-xs font-extrabold shrink-0 font-sans">
                       {formatDisplayDate(ev.date)}
                     </div>

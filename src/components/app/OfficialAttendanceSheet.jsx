@@ -624,7 +624,7 @@ export default function OfficialAttendanceSheet({
                     {weekly.days.map(day => (
                       <th
                         key={day.iso}
-                        className={`border border-[#07244f] text-center ${
+                        className={`border border-[#07244f] text-center min-w-[26px] ${
                           isLive && day.hasData ? 'bg-amber-200/90 text-[#053463]' : 'text-amber-800/75'
                         }`}
                       >

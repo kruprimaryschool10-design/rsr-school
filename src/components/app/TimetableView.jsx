@@ -497,7 +497,7 @@ export default function TimetableView({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs font-battambang">
+          <table data-wrap className="w-full border-collapse text-xs font-battambang">
             <thead>
               <tr className="print-table-header bg-[#0B3673] text-[#FFDE59]">
                 <th className="border border-blue-900/60 py-2.5 px-2 w-28 text-center">ម៉ោងសិក្សា</th>
