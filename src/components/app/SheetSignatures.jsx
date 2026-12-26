@@ -15,7 +15,6 @@ export default function SheetSignatures({
   rightName = '',
   location = 'ត្បូងឃ្មុំ',
   showGuardian = false,
-  hiddenOnScreen = false,
   compact = false
 }) {
   // Visual ~1.5cm ink-to-ink gap (spacer 38px + ~18px natural Khmer ascender/descender line-height)
@@ -28,7 +27,7 @@ export default function SheetSignatures({
 
   return (
     <div
-      className={`${hiddenOnScreen ? 'hidden print:grid' : 'grid'} ${
+      className={`grid ${
         showGuardian ? 'grid-cols-3 gap-4' : 'grid-cols-2 gap-8'
       } items-stretch pt-2 break-inside-avoid text-center font-doc-body text-slate-900`}
     >

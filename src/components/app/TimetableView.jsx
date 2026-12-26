@@ -651,9 +651,8 @@ export default function TimetableView({
 
         <SheetSignatures
           directorName={directorInfo.name}
-          rightTitle="គ្រូទទួលបន្ទុកថ្នាក់"
-          rightName={currentClass?.teacher || '...................' }
-          hiddenOnScreen
+          rightTitle={mode === 'mine' ? 'គ្រូបង្រៀន' : 'គ្រូទទួលបន្ទុកថ្នាក់'}
+          rightName={mode === 'mine' ? user?.name : currentClass?.teacher}
         />
 
         <SheetFooter settings={settings} />
