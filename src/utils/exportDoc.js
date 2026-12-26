@@ -115,7 +115,8 @@ function lockImageSizes(liveRoot, cloneRoot) {
     const rawSrc = img.getAttribute('src') || '';
     if (rawSrc && !rawSrc.startsWith('data:') && !rawSrc.startsWith('blob:') && !/^https?:\/\//i.test(rawSrc)) {
       try {
-        img.setAttribute('src', new URL(rawSrc, window.location.origin).href);
+        // Resolve against the page, not the domain root: on GitHub Pages the app lives under /rsr-school/
+        img.setAttribute('src', new URL(rawSrc, document.baseURI).href);
       } catch {
         /* ignore */
       }
@@ -245,13 +246,18 @@ async function renderTargetToCanvas(target, { orientation = 'portrait', paperSiz
             if (img.complete) return resolve();
             img.onload = () => resolve();
             img.onerror = () => resolve();
-            setTimeout(resolve, 2500);
+            setTimeout(resolve, 10000);
           })
       )
     );
 
+    // ~290 dpi so the logo and small text stay sharp; long sheets step down to stay under the
+    // canvas size limit of phones (about 16.7 million pixels).
+    const area = host.offsetWidth * host.offsetHeight;
+    const scale = Math.max(2, Math.min(3, Math.sqrt(16000000 / area)));
+
     const canvas = await html2canvas(host, {
-      scale: 2,
+      scale,
       useCORS: true,
       allowTaint: true,
       backgroundColor: '#ffffff',
@@ -330,6 +336,64 @@ export async function downloadAsPDF(filename = 'RSR_Document', target = null, op
   pdf.save(`${safeName}.pdf`);
 }
 
+// Render an element at its real size (no page margins or fit-to-width scaling), e.g. ID cards.
+async function renderAtRealSize(el, scale) {
+  if (document.fonts?.ready) await document.fonts.ready.catch(() => {});
+  const { default: html2canvas } = await import('html2canvas');
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  const host = document.createElement('div');
+  host.className = 'rsr-export-clone';
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;background:#ffffff;`;
+  const clone = el.cloneNode(true);
+  clone.style.border = '0';
+  clone.querySelectorAll('.print-hide').forEach(node => node.remove());
+  host.appendChild(clone);
+  document.body.appendChild(host);
+  // html2canvas measures the text baseline with a probe <img> added to the body. Tailwind makes images
+  // `display: block`, which breaks that measurement and drops all text a few pixels.
+  const baselineFix = document.createElement('style');
+  baselineFix.textContent = 'body > div > img { display: inline !important; }';
+  document.head.appendChild(baselineFix);
+  try {
+    await Promise.all(Array.from(host.querySelectorAll('img')).map(img => img.decode().catch(() => {})));
+    return await html2canvas(host, {
+      scale,
+      width,
+      height,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+  } finally {
+    baselineFix.remove();
+    host.remove();
+  }
+}
+
+/** One PDF page per element; each element must already be laid out as a full A4 portrait page. */
+export async function downloadPagesAsPDF(filename, pageElements) {
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const pages = Array.from(pageElements);
+  for (let i = 0; i < pages.length; i += 1) {
+    const canvas = await renderAtRealSize(pages[i], 3);
+    if (i > 0) pdf.addPage();
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+  }
+  pdf.save(`${sanitizeFileName(filename)}.pdf`);
+}
+
+export async function downloadElementAsPNG(filename, element) {
+  const canvas = await renderAtRealSize(element, 4);
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `${sanitizeFileName(filename)}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 // High-fidelity isolated vector Print (works cleanly on Desktop, Mobile, modals & multi-page A4!)
 export async function printDocument(target = null, options = {}) {
   const orientation = options.orientation === 'landscape' ? 'landscape' : 'portrait';
@@ -361,7 +425,7 @@ export async function printDocument(target = null, options = {}) {
         const absHref = href
           ? (() => {
               try {
-                return new URL(href, window.location.origin).href;
+                return new URL(href, document.baseURI).href;
               } catch {
                 return href;
               }
@@ -549,7 +613,7 @@ export async function printDocument(target = null, options = {}) {
         img =>
           new Promise(resolve => {
             if (img.complete) return resolve();
-            const timer = setTimeout(resolve, 3000);
+            const timer = setTimeout(resolve, 10000);
             img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
             img.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
           })
