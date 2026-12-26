@@ -1,0 +1,587 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* Modern, ultra-readable Khmer title typography */
+.font-khmer-title {
+  font-family: 'Kantumruy Pro', 'Battambang', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Official Administrative Khmer Fonts (អក្សររដ្ឋបាលផ្លូវការកម្ពុជា) */
+.font-moul,
+.font-khmer-moul {
+  font-family: 'Khmer OS Muol Light', 'Moul', 'Khmer OS Muol', serif !important;
+  line-height: 1.75;
+  overflow: visible;
+}
+
+/* Executive Official Cambodian Administrative A4 Document Fonts */
+.font-m1 {
+  font-family: 'Khmer OS Muol Light', 'Khmer M1', 'Moul', 'Khmer OS Muol', serif !important;
+  font-weight: 400 !important;
+  line-height: 1.8;
+  overflow: visible;
+}
+
+.font-tnr,
+.font-editorial {
+  font-family: 'Times New Roman', Times, 'Lora', Georgia, serif !important;
+}
+
+.font-doc-body {
+  font-family: 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Siemreap', 'Battambang', 'Times New Roman', serif !important;
+}
+
+/* Official Cambodian MoEYS/Admin A4 table styling:
+   - Un-bolded Khmer OS Muol Light headers (prevents Windows faux-bold distortion)
+   - Crisp regular Khmer OS Siemreap / Battambang body cells
+   - Times New Roman for English, Latin names, I.D, Sex & dates */
+.print-sheet table.font-doc-body th,
+.rsr-a4-clone table.font-doc-body th {
+  font-family: 'Khmer OS Muol Light', 'Khmer M1', 'Moul', 'Times New Roman', serif !important;
+  font-weight: 400 !important;
+  line-height: 1.75;
+}
+
+.print-sheet table.font-doc-body td,
+.rsr-a4-clone table.font-doc-body td {
+  font-weight: 400 !important;
+  line-height: 1.7;
+  font-size: 12.5px;
+}
+
+.print-sheet .font-doc-body .font-sans,
+.rsr-a4-clone .font-doc-body .font-sans {
+  font-family: 'Times New Roman', Times, 'Lora', Georgia, serif !important;
+}
+
+/* Mobile Fit-to-Width A4 sheet helper: expand inner scrollable tables across full logical A4 width */
+.a4-sheet-scaled-inner .overflow-x-auto {
+  overflow-x: visible !important;
+}
+.a4-sheet-scaled-inner .print-sheet,
+.a4-sheet-scaled-inner .rsr-a4-clone {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+.rsr-a4-clone .overflow-x-auto,
+.rsr-a4-clone .overflow-hidden,
+.rsr-a4-clone .overflow-y-auto,
+.rsr-a4-clone .overflow-auto {
+  overflow: visible !important;
+  max-height: none !important;
+}
+.rsr-a4-clone footer {
+  display: flex !important;
+}
+
+/* Compensate html2canvas Khmer OS Muol Light vertical baseline drop in PNG/PDF pill exports */
+.rsr-export-clone .rsr-pill-khmer,
+.rsr-a4-clone .rsr-pill-khmer {
+  position: relative !important;
+  top: -3px !important;
+}
+.rsr-export-clone .rsr-export-lift,
+.rsr-a4-clone .rsr-export-lift {
+  padding-top: 2px !important;
+  padding-bottom: 6px !important;
+}
+.rsr-export-clone .rsr-dotted-value,
+.rsr-a4-clone .rsr-dotted-value {
+  position: relative !important;
+  top: -4px !important;
+  overflow: visible !important;
+}
+
+/* Official A4 Portrait Sheet: true full-page height, signatures flow under table, ONLY footer pinned to bottom */
+.rsr-a4-page {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  min-height: 297mm !important;
+}
+.rsr-a4-clone.rsr-a4-page {
+  min-height: 297mm !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+}
+.rsr-a4-page > .rsr-sheet-footer,
+.rsr-a4-page > footer {
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
+}
+
+.font-battambang,
+.font-admin-doc {
+  font-family: 'Khmer OS Battambang', 'Battambang', 'Kantumruy Pro', sans-serif !important;
+}
+
+.font-admin-header {
+  font-family: 'Khmer OS Battambang', 'Battambang', 'Kantumruy Pro', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+}
+
+/* Formal administrative document text styling */
+.admin-doc-title {
+  font-family: 'Khmer OS Muol Light', 'Moul', 'Khmer OS Muol', serif !important;
+  line-height: 1.8 !important;
+}
+
+/* Custom Khmer Traditional Background Pattern */
+.khmer-pattern-bg {
+  background-color: #f1f5f9;
+  background-image: 
+    radial-gradient(#2a5c9a 0.75px, transparent 0.75px),
+    radial-gradient(#2a5c9a 0.75px, #f1f5f9 0.75px);
+  background-size: 30px 30px;
+  background-position: 0 0, 15px 15px;
+  background-opacity: 0.08;
+}
+
+/* Traditional lattice SVG pattern for desktop wallpaper */
+.desktop-bg-pattern {
+  background-color: #f0f4f9;
+  background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239db6d7' fill-opacity='0.16' fill-rule='evenodd'%3E%3Cpath d='M0 20L20 0l20 20-20 20zm4 0l16-16 16 16-16 16zm4 0l12-12 12 12-12 12zm4 0l8-8 8 8-8 8z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Hero card internal kbach motif background */
+.hero-kbach-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30L30 0zm0 8L52 30L30 52L8 30L30 8zm0 10L42 30L30 42L18 30L30 18z' fill='%23ffffff' fill-opacity='0.04' fill-rule='evenodd'/%3E%3C/svg%3E");
+}
+
+/* Angkor Wat Silhouette Background */
+.angkor-wat-bg {
+  background-color: #0d2646;
+  background-image: 
+    linear-gradient(to bottom, rgba(7, 26, 51, 0.8), rgba(4, 16, 33, 0.94)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%23234d85' fill-opacity='0.4' d='M0,400 L0,320 L150,320 L170,270 L190,270 L210,320 L320,320 L350,230 L370,180 L390,140 L410,180 L430,230 L460,320 L520,320 L550,190 L580,120 L600,60 L620,120 L650,190 L680,320 L740,320 L770,230 L790,180 L810,140 L830,180 L850,230 L880,320 L990,320 L1010,270 L1030,270 L1050,320 L1200,320 L1200,400 Z'/%3E%3Cpath fill='%2313335c' fill-opacity='0.6' d='M0,400 L0,340 L200,340 L220,290 L240,340 L380,340 L410,250 L430,200 L450,250 L480,340 L550,340 L580,210 L600,140 L620,210 L650,340 L720,340 L750,250 L770,200 L790,250 L820,340 L960,340 L980,290 L1000,340 L1200,340 L1200,400 Z'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: center bottom;
+}
+
+/* Print Styles for Official A4 MoEYS Documents (Phone & Desktop Safe!) */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 10mm 12mm 10mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.55 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-hide,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  header:not(.print-sheet header),
+  footer:not(.print-sheet footer) {
+    display: none !important;
+  }
+
+  .print-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
+  /* Pin footer & signatures at bottom of printable A4 page (297mm - 22mm margins = 275mm) */
+  .rsr-a4-page {
+    min-height: 273mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+  }
+
+  /* Reset mobile fit-to-width CSS scaling during print */
+  .a4-sheet-desk {
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
+  .a4-sheet-outer {
+    height: auto !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  .a4-sheet-inner {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  /* Prevent horizontal scrolling/clipping on mobile Print/Save PDF */
+  .overflow-x-auto,
+  .overflow-hidden {
+    overflow: visible !important;
+  }
+
+  /* Keep on-screen colors, borders, fonts & headers faithful in print too */
+  .print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-sheet thead {
+    display: table-header-group !important;
+  }
+
+  .print-sheet th,
+  .print-sheet td {
+    vertical-align: middle !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-sheet tr,
+  article.break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-table-header,
+  .print-table-header th,
+  .print-sheet thead tr,
+  .print-sheet thead th {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ensure logo & images render crisply without overflowing */
+  .print-sheet img {
+    max-width: 100% !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Remove soft card borders/shadows from printable wrappers */
+  .shadow-xs,
+  .shadow-2xs,
+  .shadow-sm,
+  .shadow-md,
+  .shadow-lg,
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: none !important;
+  }
+}
+
+/* Dedicated A4 attendance sheet rules.
+   These override responsive screen classes only during browser print/PDF output. */
+.rsr-students-sheet {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media print {
+  .rsr-students-sheet {
+    width: 190mm !important;
+    min-height: 277mm;
+    margin: 0 auto !important;
+    padding: 4mm 5mm 3mm 5mm !important;
+    gap: 2mm !important;
+  }
+
+  .rsr-students-sheet table {
+    font-size: 11px !important;
+  }
+
+  .rsr-students-sheet table tbody tr {
+    height: 31px !important;
+  }
+
+  .rsr-students-sheet table th,
+  .rsr-students-sheet table td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+
+  .rsr-students-sheet img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* Direct PDF & PNG Export Clone Styling — 100% faithful to on-screen tables & content! */
+.rsr-export-clone {
+  background: #ffffff;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+.rsr-export-clone .shadow-xs,
+.rsr-export-clone .shadow-2xs,
+.rsr-export-clone .shadow-sm,
+.rsr-export-clone .shadow-md,
+.rsr-export-clone .shadow-lg,
+.rsr-export-clone .shadow-xl,
+.rsr-export-clone .shadow-2xl {
+  box-shadow: none !important;
+}
+/* Ensure Khmer diacritics never clip inside table cells or badges during html2canvas capture */
+.rsr-export-clone .font-moul,
+.rsr-export-clone .font-m1 {
+  overflow: visible !important;
+}
+
+/* Smooth custom scrollbar for sidebar and tables */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ============================================================================
+   MoEYS Primary Learning Platform (ថ្នាលបឋម) Inspired Design Tokens for RSR
+   ============================================================================ */
+:root {
+  --rsr-navy: #053463;
+  --rsr-navy-2: #0a4a8a;
+  --rsr-navy-3: #0d5ea8;
+  --rsr-page: #f4f7fb;
+  --rsr-shadow-card: 0 1px 3px rgba(5, 52, 99, 0.08);
+  --rsr-shadow-raise: 0 8px 18px rgba(5, 52, 99, 0.12);
+}
+
+.plp-banner {
+  background: linear-gradient(120deg, #053463 0%, #0a4a8a 60%, #0d5ea8 100%);
+  box-shadow: 0 8px 24px rgba(5, 52, 99, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Royal Login-Matched Hero Banner with crisp Khmer Kbach diamond lattice */
+.rsr-hero-banner {
+  background:
+    radial-gradient(circle at 12% 45%, rgba(255, 212, 0, 0.18) 0%, rgba(255, 212, 0, 0) 36%),
+    radial-gradient(circle at 88% 20%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 40%),
+    linear-gradient(135deg, #042b57 0%, #08407e 52%, #0c5aa8 100%);
+  box-shadow: 0 10px 28px rgba(4, 43, 87, 0.24);
+  position: relative;
+  overflow: hidden;
+}
+
+.rsr-hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 2L54 28L28 54L2 28L28 2zm0 9L45 28L28 45L11 28L28 11zm0 9L36 28L28 36L20 28L28 20z' fill='none' stroke='%2393c5fd' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+.rsr-hero-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(147, 197, 253, 0.09) 100%);
+}
+
+.rsr-avatar-halo {
+  box-shadow:
+    0 0 0 3px #FFD400,
+    0 0 0 6px rgba(255, 212, 0, 0.25),
+    0 0 22px rgba(255, 212, 0, 0.45);
+}
+
+/* Royal 4-cornered portrait frame in matching Verified Blue aesthetic */
+.rsr-avatar-frame {
+  position: relative;
+  padding: 3px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #bae6fd 0%, #38bdf8 30%, #1d9bf0 65%, #0284c7 100%);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.25),
+    0 8px 24px rgba(4, 29, 60, 0.45),
+    0 0 22px rgba(29, 155, 240, 0.48);
+}
+
+.rsr-avatar-frame-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 2px solid #062f60;
+  background: linear-gradient(160deg, #0b4a91 0%, #052c5a 100%);
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.25);
+}
+
+.rsr-avatar-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 2;
+  border-color: #bae6fd;
+  opacity: 0.95;
+}
+.rsr-avatar-corner.tl { top: -4px; left: -4px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+.rsr-avatar-corner.tr { top: -4px; right: -4px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 6px; }
+.rsr-avatar-corner.bl { bottom: -4px; left: -4px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 6px; }
+.rsr-avatar-corner.br { bottom: -4px; right: -4px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+
+.rsr-avatar-chip {
+  position: relative;
+  padding: 2px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #7dd3fc 0%, #1d9bf0 60%, #053463 100%);
+  box-shadow: 0 2px 8px rgba(29, 155, 240, 0.28);
+}
+
+.plp-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 0L56 28L28 56L0 28L28 0zm0 8L48 28L28 48L8 28L28 8zm0 10L38 28L28 38L18 28L28 18z' fill='%23ffffff' fill-rule='evenodd'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+.plp-banner-angkor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 65%;
+  height: 100%;
+  opacity: 0.28;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 360' preserveAspectRatio='xMaxYMax slice'%3E%3Cpath fill='%23ffffff' d='M0,360 L0,295 L120,295 L140,250 L165,250 L185,295 L280,295 L305,230 L325,230 L345,175 L365,130 L385,175 L405,230 L425,295 L490,295 L520,210 L545,140 L570,70 L595,35 L620,70 L645,140 L670,210 L700,295 L770,295 L790,230 L810,175 L830,130 L850,175 L870,230 L890,295 L980,295 L1000,250 L1025,250 L1045,295 L1200,295 L1200,360 Z'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: right bottom;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 58%);
+  mask-image: linear-gradient(90deg, transparent, #000 58%);
+}
+
+/* Pastel Khmer-patterned shortcut tiles (identical feel to PLP home-shortcut) */
+.plp-shortcut {
+  --tile: #0077b6;
+  background: color-mix(in srgb, var(--tile) 10%, #ffffff);
+  color: #1f2937;
+  border-radius: 16px;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tile) 16%, transparent);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.plp-shortcut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.065;
+  pointer-events: none;
+  background-color: var(--tile);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22L22 0zm0 8L36 22L22 36L8 22L22 8z' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22L22 0zm0 8L36 22L22 36L8 22L22 8z' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-size: 44px 44px;
+  mask-size: 44px 44px;
+}
+
+.plp-shortcut:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(5, 52, 99, 0.12);
+  border-color: color-mix(in srgb, var(--tile) 38%, transparent);
+}
+
+.plp-shortcut:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.plp-shortcut-icon {
+  color: var(--tile);
+  position: relative;
+  z-index: 1;
+}
+
+.plp-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(5, 52, 99, 0.08);
+  border: 1px solid #e8edf5;
+}
+
+/* Hero Banner Inspirational Teacher & Education Quote Card */
+.rsr-quote-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 18px rgba(3, 27, 58, 0.24);
+}
+@keyframes rsrQuoteFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rsr-quote-fade {
+  animation: rsrQuoteFadeIn 0.35s ease-out both;
+}
