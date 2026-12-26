@@ -60,6 +60,17 @@ function stopEngine() {
   releaseLock = null;
 }
 
+/** The school year for the sign-in page, before anyone has signed in. Null when it cannot be read. */
+export async function fetchSchoolYear() {
+  if (!isCloudConfigured) return null;
+  try {
+    const { data, error } = await supabase.rpc('school_year');
+    return error ? null : data || null;
+  } catch {
+    return null; // offline: the page keeps the year it already shows
+  }
+}
+
 async function fetchStaff() {
   const { data, error } = await supabase.rpc('my_staff');
   if (error) throw error;

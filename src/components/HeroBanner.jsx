@@ -1,7 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapPin, Sparkles } from 'lucide-react';
+import { getSchoolSettings } from '../data/schoolData';
+import { fetchSchoolYear } from '../services/cloudSession';
 
 export default function HeroBanner() {
+  const [schoolYear, setSchoolYear] = useState(() => getSchoolSettings().academicYear);
+  useEffect(() => {
+    fetchSchoolYear().then(year => year && setSchoolYear(year));
+  }, []);
+
   return (
     <div className="plp-banner relative overflow-hidden text-white flex flex-col items-center justify-between p-6 sm:p-8 pb-32 sm:pb-40 text-center shadow-lg rounded-2xl lg:rounded-r-none lg:rounded-l-2xl h-full">
       {/* Phnom Penh, four-face tower and Rumduol artwork */}
@@ -28,7 +35,7 @@ export default function HeroBanner() {
           {/* Badge 1: Academic Year (Yellow) */}
           <div className="inline-flex items-center gap-1 bg-[#facc15] text-slate-950 font-bold text-xs sm:text-[13px] px-3 py-1 rounded-full shadow-sm">
             <span className="text-amber-900">★</span>
-            <span>ឆ្នាំសិក្សា ២០២៦ - ២០២៧</span>
+            <span>ឆ្នាំសិក្សា {schoolYear}</span>
           </div>
 
           {/* Badge 2: System Type (Red) */}

@@ -18,13 +18,10 @@ import {
   Crown,
   Laptop,
   BarChart3,
-  BookOpenCheck,
   Bell,
   Library,
-  CalendarDays,
   MessageSquare,
   Search,
-  LayoutGrid,
   Globe,
   WifiOff
 } from 'lucide-react';
@@ -35,7 +32,6 @@ import {
   getStoredAnnouncements,
   getStoredAttendance,
   getStoredMessages,
-  getStoredTeachingLogs,
   getStoredLeaveRequests,
   getTuitionDueStudents,
   getTodayISO,
@@ -60,12 +56,9 @@ const TimetableView = lazy(() => import('./TimetableView'));
 const TuitionView = lazy(() => import('./TuitionView'));
 const IdCardsView = lazy(() => import('./IdCardsView'));
 const AnalyticsView = lazy(() => import('./AnalyticsView'));
-const TeachingLogsView = lazy(() => import('./TeachingLogsView'));
 const LibraryView = lazy(() => import('./LibraryView'));
-const CalendarView = lazy(() => import('./CalendarView'));
 const CertificatesView = lazy(() => import('./CertificatesView'));
 const MessagesView = lazy(() => import('./MessagesView'));
-const SeatingView = lazy(() => import('./SeatingView'));
 const SettingsView = lazy(() => import('./SettingsView'));
 const TeacherListView = lazy(() => import('../TeacherListView'));
 
@@ -79,13 +72,9 @@ const PAGE_TITLES_KM = {
   tuition: 'បង់ថ្លៃសិក្សា',
   idcards: 'កាតសិស្ស & គ្រូ',
   analytics: 'តាមដាន & វិភាគ',
-  lessons: 'ខ្លឹមសារមេរៀន',
   library: 'បណ្ណាល័យឯកសារ',
-  exams: 'តេស្ត & ការប្រឡង',
-  calendar: 'ប្រតិទិនសាលា',
   certificates: 'ប័ណ្ណសរសើរ & វិញ្ញាបនបត្រ',
   messages: 'សារ & សំណើ',
-  seating: 'ប្លង់អង្គុយសិស្ស',
   teachers: 'គ្រូបង្រៀន & គណនី',
   settings: 'គណនីខ្ញុំ & ការកំណត់'
 };
@@ -100,23 +89,18 @@ const PAGE_TITLES_EN = {
   tuition: 'Tuition Fees',
   idcards: 'ID Cards',
   analytics: 'Analytics',
-  lessons: 'Daily Lessons',
   library: 'Document Library',
-  exams: 'Exams & Quizzes',
-  calendar: 'School Calendar',
   certificates: 'Certificates',
   messages: 'Messages',
-  seating: 'Seating Chart',
   teachers: 'Staff & Accounts',
   settings: 'Profile & Settings'
 };
 
-// Primary Top Navbar items (EXACT match to MoEYS ថ្នាលបឋម: ទំព័រដើម / តាមដាន / ពិន្ទុ / កិច្ចការផ្ទះ!)
+// Primary Top Navbar items (EXACT match to MoEYS ថ្នាលបឋម: ទំព័រដើម / តាមដាន / ពិន្ទុ)
 const PRIMARY_NAV = [
   { id: 'overview', label: 'ទំព័រដើម', labelEn: 'Home', icon: Home, iconColor: 'text-[#0a4a8a]' },
   { id: 'analytics', label: 'តាមដាន', labelEn: 'Analytics', icon: BarChart3, iconColor: 'text-[#5448c0]' },
-  { id: 'grades', label: 'ពិន្ទុ', labelEn: 'Grades', icon: Award, iconColor: 'text-[#0f766e]' },
-  { id: 'lessons', label: 'ខ្លឹមសារមេរៀន', labelEn: 'Lessons', icon: BookOpenCheck, iconColor: 'text-[#e85700]' }
+  { id: 'grades', label: 'ពិន្ទុ', labelEn: 'Grades', icon: Award, iconColor: 'text-[#0f766e]' }
 ];
 
 export default function AppShell({ user, onLogout }) {
@@ -300,9 +284,7 @@ export default function AppShell({ user, onLogout }) {
   // Desktop Profile Dropdown: ONLY secondary tools NOT already shown on the navbar or home shortcuts!
   const dropdownMenuItems = [
     { id: 'certificates', label: PAGE_TITLES.certificates, icon: Award, color: 'text-[#d4a017]' },
-    { id: 'calendar', label: PAGE_TITLES.calendar, icon: CalendarDays, color: 'text-[#be123c]' },
     { id: 'messages', label: PAGE_TITLES.messages, icon: MessageSquare, color: 'text-[#0a4a8a]' },
-    { id: 'seating', label: PAGE_TITLES.seating, icon: LayoutGrid, color: 'text-[#0d5ea8]' },
     ...(isAdminView
       ? [{ id: 'idcards', label: PAGE_TITLES.idcards, icon: CreditCard, color: 'text-[#15803d]' }]
       : [{ id: 'tuition', label: PAGE_TITLES.tuition, icon: DollarSign, color: 'text-[#5448c0]' }]),
@@ -321,9 +303,7 @@ export default function AppShell({ user, onLogout }) {
     { id: 'idcards', label: isAdminView ? PAGE_TITLES.idcards : lang === 'en' ? 'Student ID Cards' : 'កាតសិស្ស', icon: CreditCard, color: 'text-[#15803d]' },
     { id: 'library', label: PAGE_TITLES.library, icon: Library, color: 'text-[#b45309]' },
     { id: 'certificates', label: PAGE_TITLES.certificates, icon: Award, color: 'text-[#d4a017]' },
-    { id: 'calendar', label: PAGE_TITLES.calendar, icon: CalendarDays, color: 'text-[#be123c]' },
     { id: 'messages', label: PAGE_TITLES.messages, icon: MessageSquare, color: 'text-[#0a4a8a]' },
-    { id: 'seating', label: PAGE_TITLES.seating, icon: LayoutGrid, color: 'text-[#0d5ea8]' },
     { id: 'settings', label: PAGE_TITLES.settings, icon: Settings, color: 'text-slate-600' }
   ];
 
@@ -355,10 +335,6 @@ export default function AppShell({ user, onLogout }) {
       }, 0);
       if (pendingApprovals > 0) {
         list.push({ id: 'n-att-approve', text: `វត្តមាន ${toKhmerNum(pendingApprovals)} វេនរង់ចាំការឯកភាព`, page: 'attendance', tone: 'blue' });
-      }
-      const pendingLessons = getStoredTeachingLogs().filter(l => l.review?.status !== 'approved' && l.review?.status !== 'rejected').length;
-      if (pendingLessons > 0) {
-        list.push({ id: 'n-lessons-review', text: `ខ្លឹមសារមេរៀន ${toKhmerNum(pendingLessons)} រង់ចាំការពិនិត្យ`, page: 'lessons', tone: 'amber' });
       }
       const pendingLeaves = getStoredLeaveRequests().filter(l => l.status === 'pending').length;
       if (pendingLeaves > 0) {
@@ -951,7 +927,7 @@ export default function AppShell({ user, onLogout }) {
           />
         )}
 
-        {(activePage === 'grades' || activePage === 'exams') && (
+        {activePage === 'grades' && (
           <GradesView
             user={currentUser}
             isDirector={isAdminView}
@@ -959,7 +935,6 @@ export default function AppShell({ user, onLogout }) {
             teachers={staffTeachers}
             settings={settings}
             initialClassId={selectedClassId}
-            initialMode={activePage === 'exams' ? 'exams' : 'entry'}
             onSelectClassId={setSelectedClassId}
             dataVersion={dataVersion}
             onNavigate={navigateTo}
@@ -1009,23 +984,8 @@ export default function AppShell({ user, onLogout }) {
           />
         )}
 
-        {activePage === 'lessons' && (
-          <TeachingLogsView
-            user={currentUser}
-            isDirector={isAdminView}
-            classes={accessibleClasses}
-            teachers={staffTeachers}
-            settings={settings}
-            dataVersion={dataVersion}
-          />
-        )}
-
         {activePage === 'library' && (
           <LibraryView user={currentUser} dataVersion={dataVersion} />
-        )}
-
-        {activePage === 'calendar' && (
-          <CalendarView isDirector={isAdminView} settings={settings} dataVersion={dataVersion} />
         )}
 
         {activePage === 'certificates' && (
@@ -1044,15 +1004,6 @@ export default function AppShell({ user, onLogout }) {
             isDirector={isAdminView}
             dataVersion={dataVersion}
             onNavigate={navigateTo}
-          />
-        )}
-
-        {activePage === 'seating' && (
-          <SeatingView
-            classes={accessibleClasses}
-            teachers={staffTeachers}
-            settings={settings}
-            dataVersion={dataVersion}
           />
         )}
 

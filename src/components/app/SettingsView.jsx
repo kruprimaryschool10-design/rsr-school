@@ -18,6 +18,7 @@ import {
   saveStoredTeachers,
   saveSchoolSettings,
   normalizeShiftSchedules,
+  getSchoolYearOptions,
   exportAllSchoolData,
   importAllSchoolData,
   hasOldBrowserData,
@@ -413,12 +414,15 @@ export default function SettingsView({ user, isDirector, isDeveloper = false, se
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">ឆ្នាំសិក្សា</label>
-                <input
-                  type="text"
+                <select
                   value={schoolForm.academicYear}
                   onChange={e => setSchoolForm({ ...schoolForm, academicYear: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0B3673] focus:outline-none text-sm font-bold"
-                />
+                >
+                  {getSchoolYearOptions(settings.academicYear).map(y => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">ទីតាំង / អាសយដ្ឋាន</label>

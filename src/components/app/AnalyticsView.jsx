@@ -6,7 +6,6 @@ import {
   getMonthlyAttendanceReport,
   computeClassRanking,
   getAttendanceSummaryForClasses,
-  getStoredTeachingLogs,
   toKhmerNum
 } from '../../data/schoolData';
 import ExportButtons from './ExportButtons';
@@ -60,17 +59,14 @@ export default function AnalyticsView({ isDirector, classes, teachers, dataVersi
 
     leaderboard.sort((a, b) => b.pct - a.pct);
 
-    const allLogs = getStoredTeachingLogs();
     const compliance = classes.map(cls => {
       const todayAtt = getAttendanceSummaryForClasses([cls], todayISO);
       const rank = computeClassRanking(cls, yearMonth);
       const hasGrades = rank.rows.some(r => r.average !== null);
-      const hasLessonLog = allLogs.some(l => l.classId === cls.id && String(l.dateISO || '').startsWith(yearMonth));
       return {
         cls,
         markedToday: todayAtt.markedClasses > 0,
-        hasGrades,
-        hasLessonLog
+        hasGrades
       };
     });
 
@@ -250,11 +246,10 @@ export default function AnalyticsView({ isDirector, classes, teachers, dataVersi
                   <th className="py-2.5 px-3 text-left">គ្រូទទួលបន្ទុក</th>
                   <th className="py-2.5 px-3 text-center">វត្តមានថ្ងៃនេះ</th>
                   <th className="py-2.5 px-3 text-center">ពិន្ទុខែនេះ</th>
-                  <th className="py-2.5 px-3 text-center">ខ្លឹមសារមេរៀន</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#eef1f4]">
-                {analytics.compliance.map(({ cls, markedToday, hasGrades, hasLessonLog }) => (
+                {analytics.compliance.map(({ cls, markedToday, hasGrades }) => (
                   <tr key={cls.id} className="hover:bg-[#f8fafd]">
                     <td className="py-2.5 px-4 font-bold text-[#053463]">
                       <button onClick={() => onNavigate('students', cls.id)} className="hover:underline">
@@ -264,7 +259,6 @@ export default function AnalyticsView({ isDirector, classes, teachers, dataVersi
                     <td className="py-2.5 px-3 text-slate-600">{cls.teacher || '—'}</td>
                     <td className="py-2.5 px-3 text-center"><CheckPill ok={markedToday} /></td>
                     <td className="py-2.5 px-3 text-center"><CheckPill ok={hasGrades} /></td>
-                    <td className="py-2.5 px-3 text-center"><CheckPill ok={hasLessonLog} /></td>
                   </tr>
                 ))}
               </tbody>

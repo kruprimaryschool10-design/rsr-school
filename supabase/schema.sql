@@ -456,6 +456,13 @@ begin
   return v_token;
 end $$;
 
+-- The school year shown on the sign-in page. Nothing else is readable before signing in.
+create or replace function public.school_year() returns text
+language sql stable security definer set search_path = '' as $$
+  select data ->> 'academicYear' from public.app_data
+    where collection = 'settings' and item_id = 'default' and not deleted;
+$$;
+
 create or replace function public.delete_staff_account(p_app_id text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -494,6 +501,8 @@ grant execute on function
   public.qr_sign_in(text)
 to authenticated;
 grant execute on function public.qr_sign_in(text) to anon; -- used before signing in
+revoke execute on function public.school_year() from public;
+grant execute on function public.school_year() to anon, authenticated;
 
 -- ---------------------------------------------------------------- library files (PDF, Word, ...)
 

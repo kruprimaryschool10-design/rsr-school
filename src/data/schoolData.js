@@ -923,6 +923,15 @@ export const DEFAULT_SCHOOL_SETTINGS = {
   shiftSchedules: DEFAULT_SHIFT_SCHEDULES
 };
 
+/** School years to choose from. The current one is always listed exactly as saved, because results are filed under it. */
+export function getSchoolYearOptions(current) {
+  const thisYear = new Date().getFullYear();
+  const list = [];
+  for (let y = thisYear - 2; y <= thisYear + 5; y++) list.push(`${toKhmerNum(y)}-${toKhmerNum(y + 1)}`);
+  if (current && !list.includes(current)) list.unshift(current);
+  return list;
+}
+
 export function normalizeShiftSchedules(raw) {
   return {
     morning: {
@@ -1009,13 +1018,9 @@ export function exportAllSchoolData() {
     agreements: getStoredAgreements(),
     plans: getStoredPlans(),
     homework: getStoredHomework(),
-    teachingLogs: getStoredTeachingLogs(),
     leaveRequests: getStoredLeaveRequests(),
     library: getStoredLibrary(),
-    exams: getStoredExams(),
-    calendar: getStoredCalendarEvents(),
-    messages: getStoredMessages(),
-    seating: getStoredSeating()
+    messages: getStoredMessages()
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -2117,10 +2122,53 @@ export const TIMETABLE_DAYS = [
   { key: 'fri', label: 'សុក្រ' }
 ];
 
-export const DEFAULT_PERIODS = {
-  morning: ['07:30 - 08:30', '08:30 - 09:30', '09:45 - 10:45', '10:45 - 11:30'],
-  afternoon: ['13:00 - 14:00', '14:00 - 15:00', '15:15 - 16:15', '16:15 - 17:00']
+// One-hour periods of the school day. Saved timetables use the position in these lists, so only add at the end.
+export const TIMETABLE_PERIODS = {
+  morning: ['07:30 - 08:30', '08:30 - 09:30', '09:30 - 10:30'],
+  afternoon: ['13:00 - 14:00', '14:00 - 15:00', '15:00 - 16:00', '16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00']
 };
+
+const toMinutes = hhmm => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+const toClock = mins => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+
+/** A class's study time in minutes, for example "3:00-5:00" is 15:00 to 17:00. Null when unknown or full day. */
+function getClassStudyTime(cls) {
+  if (cls?.shift === 'ពេញម៉ោង') return null;
+  const m = String(cls?.timeLabel || '').match(/(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/);
+  if (!m) return null;
+  let start = Number(m[1]) * 60 + Number(m[2]);
+  let end = Number(m[3]) * 60 + Number(m[4]);
+  if (start < 7 * 60 || (cls.shift === 'រសៀល' && start < 12 * 60)) start += 12 * 60;
+  if (end <= start) end += 12 * 60;
+  return { start, end };
+}
+
+/** The periods in which a class studies: { morning: [{ idx, label }], afternoon: [{ idx, label }] } */
+export function getClassPeriods(cls) {
+  const time = getClassStudyTime(cls);
+  const pick = shift =>
+    TIMETABLE_PERIODS[shift]
+      .map((label, idx) => {
+        if (!time) return { idx, label };
+        const [from, to] = label.split(' - ').map(toMinutes);
+        const start = Math.max(from, time.start);
+        const end = Math.min(to, time.end);
+        return start < end ? { idx, label: `${toClock(start)} - ${toClock(end)}` } : null;
+      })
+      .filter(Boolean);
+  const all = { morning: pick('morning'), afternoon: pick('afternoon') };
+  if (time) {
+    // A time outside the school day still needs a table to fill in
+    if (all.morning.length + all.afternoon.length > 0) return all;
+    return getClassPeriods({ shift: cls.shift });
+  }
+  if (cls?.shift === 'ព្រឹក') return { ...all, afternoon: [] };
+  if (cls?.shift === 'រសៀល') return { ...all, morning: [] };
+  return all;
+}
 
 export function getStoredTimetables() {
   try {
@@ -2383,103 +2431,6 @@ export function saveStudentPlan(classId, studentId, record) {
 }
 
 // ============================================================================
-// DAILY TEACHING LOGS STORE (ខ្លឹមសារមេរៀនប្រចាំថ្ងៃ — Replaces Telegram group!)
-// ============================================================================
-
-export function getStoredTeachingLogs() {
-  try {
-    const saved = schoolStorage.getItem('rsr_teaching_logs');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {
-    console.error('Error loading teaching logs:', e);
-  }
-  return [];
-}
-
-export function saveStoredTeachingLogs(list) {
-  try {
-    schoolStorage.setItem('rsr_teaching_logs', JSON.stringify(list));
-    window.dispatchEvent(new Event('rsr_teaching_logs_updated'));
-  } catch (e) {
-    console.error('Error saving teaching logs:', e);
-    throw e;
-  }
-}
-
-export function addTeachingLog({
-  teacherId,
-  teacherName,
-  teacherPhoto,
-  classId,
-  className,
-  dateISO,
-  endDateISO = '',
-  slots = [],
-  photos = []
-}) {
-  const list = getStoredTeachingLogs();
-  const record = {
-    id: `tlog-${Date.now()}`,
-    teacherId: teacherId || '',
-    teacherName: teacherName || '',
-    teacherPhoto: teacherPhoto || null,
-    classId: classId || '',
-    className: className || '',
-    dateISO: dateISO || getTodayISO(),
-    endDateISO: endDateISO && endDateISO > dateISO ? endDateISO : '',
-    slots: Array.isArray(slots) ? slots.filter(s => String(s.content || '').trim()) : [],
-    photos: Array.isArray(photos) ? photos.slice(0, 3) : [],
-    review: { status: 'pending', by: '', at: '', note: '' },
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  saveStoredTeachingLogs([record, ...list]);
-  return record;
-}
-
-export function updateTeachingLog(id, patch) {
-  const list = getStoredTeachingLogs();
-  const next = list.map(item => {
-    if (item.id !== id) return item;
-    const prevStatus = item.review?.status;
-    return {
-      ...item,
-      ...patch,
-      review:
-        prevStatus === 'rejected'
-          ? { status: 'pending', by: '', at: '', note: '' }
-          : item.review || { status: 'pending', by: '', at: '', note: '' },
-      updatedAt: new Date().toISOString()
-    };
-  });
-  saveStoredTeachingLogs(next);
-}
-
-export function reviewTeachingLog(id, { status, by, note = '' }) {
-  const next = getStoredTeachingLogs().map(item =>
-    item.id === id
-      ? {
-          ...item,
-          review: {
-            status, // 'approved' | 'rejected' | 'pending'
-            by: by || '',
-            at: new Date().toISOString(),
-            note: String(note || '').trim()
-          }
-        }
-      : item
-  );
-  saveStoredTeachingLogs(next);
-}
-
-export function deleteTeachingLog(id) {
-  saveStoredTeachingLogs(getStoredTeachingLogs().filter(item => item.id !== id));
-}
-
-// ============================================================================
 // LEAVE REQUESTS STORE (សំណើសុំច្បាប់បុគ្គលិក/គ្រូបង្រៀន)
 // ============================================================================
 
@@ -2688,55 +2639,6 @@ export function deleteLibraryItem(id) {
 }
 
 // ============================================================================
-// EXAMS & QUIZZES STORE (Mirrors MoEYS តេស្ត!)
-// Array of { id, classId, className, title, subject, date, maxScore, term, scores: { [studentId]: num }, createdBy }
-// ============================================================================
-
-export function getStoredExams() {
-  try {
-    const saved = schoolStorage.getItem('rsr_exams_list');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {
-    console.error('Error loading exams:', e);
-  }
-  return [];
-}
-
-export function saveStoredExams(list) {
-  try {
-    schoolStorage.setItem('rsr_exams_list', JSON.stringify(list));
-    window.dispatchEvent(new Event('rsr_exams_updated'));
-  } catch (e) {
-    console.error('Error saving exams:', e);
-  }
-}
-
-export function addExam(item) {
-  const list = getStoredExams();
-  const rec = {
-    id: `ex-${Date.now()}`,
-    ...item,
-    maxScore: Number(item.maxScore) || 100,
-    scores: {},
-    createdAt: new Date().toISOString()
-  };
-  saveStoredExams([rec, ...list]);
-  return rec;
-}
-
-export function updateExamScores(examId, scoresMap) {
-  const list = getStoredExams();
-  saveStoredExams(list.map(e => (e.id === examId ? { ...e, scores: scoresMap } : e)));
-}
-
-export function deleteExam(examId) {
-  saveStoredExams(getStoredExams().filter(e => e.id !== examId));
-}
-
-// ============================================================================
 // TEACHER DAILY ATTENDANCE STORE (Director tracks staff attendance)
 // Structure: { [YYYY-MM-DD]: { [teacherId]: 'present'|'absent'|'permission'|'late' } }
 // ============================================================================
@@ -2845,56 +2747,6 @@ export function clearAttendanceForDate(dateISO, { staff = true, students = true 
 }
 
 // ============================================================================
-// CAMBODIAN SCHOOL CALENDAR & PUBLIC HOLIDAYS STORE
-// ============================================================================
-
-const DEFAULT_CALENDAR_EVENTS = [
-  { id: 'cal-1', date: '2026-10-05', title: 'ទិវាគ្រូបង្រៀនពិភពលោក', type: 'event', note: 'អបអរសាទរគុណគ្រូបង្រៀន' },
-  { id: 'cal-2', date: '2026-11-01', title: 'បវេសនកាលឆ្នាំសិក្សា ២០២៦–២០២៧', type: 'academic', note: 'ថ្ងៃបើកទ្វារសាលារៀនផ្លូវការ' },
-  { id: 'cal-3', date: '2026-11-09', title: 'ទិវាបុណ្យឯករាជ្យជាតិ', type: 'holiday', note: 'ថ្ងៃឈប់សម្រាកផ្លូវការ' },
-  { id: 'cal-4', date: '2027-01-01', title: 'ទិវាចូលឆ្នាំសកល', type: 'holiday', note: 'ថ្ងៃឈប់សម្រាកផ្លូវការ' },
-  { id: 'cal-5', date: '2027-01-07', title: 'ទិវាជ័យជម្នះលើរបបប្រល័យពូជសាសន៍', type: 'holiday', note: 'ថ្ងៃឈប់សម្រាកផ្លូវការ' },
-  { id: 'cal-6', date: '2027-03-08', title: 'ទិវាអន្តរជាតិនារី', type: 'holiday', note: 'ថ្ងៃឈប់សម្រាកផ្លូវការ' },
-  { id: 'cal-7', date: '2027-04-14', title: 'ពិធីបុណ្យចូលឆ្នាំថ្មីប្រពៃណីជាតិខ្មែរ', type: 'holiday', note: 'ថ្ងៃទី១៤–១៦ ខែមេសា' },
-  { id: 'cal-8', date: '2027-05-01', title: 'ទិវាពលកម្មអន្តរជាតិ', type: 'holiday', note: 'ថ្ងៃឈប់សម្រាកផ្លូវការ' },
-  { id: 'cal-9', date: '2027-06-01', title: 'ទិវាកុមារអន្តរជាតិ', type: 'event', note: 'កម្មវិធីអបអរសិស្សានុសិស្ស' }
-];
-
-export function getStoredCalendarEvents() {
-  try {
-    const saved = schoolStorage.getItem('rsr_calendar_events');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {
-    console.error('Error loading calendar:', e);
-  }
-  return DEFAULT_CALENDAR_EVENTS;
-}
-
-export function saveStoredCalendarEvents(list) {
-  try {
-    const sorted = [...list].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-    schoolStorage.setItem('rsr_calendar_events', JSON.stringify(sorted));
-    window.dispatchEvent(new Event('rsr_calendar_updated'));
-  } catch (e) {
-    console.error('Error saving calendar:', e);
-  }
-}
-
-export function addCalendarEvent(item) {
-  const list = getStoredCalendarEvents();
-  const rec = { id: `cal-${Date.now()}`, ...item };
-  saveStoredCalendarEvents([...list, rec]);
-  return rec;
-}
-
-export function deleteCalendarEvent(id) {
-  saveStoredCalendarEvents(getStoredCalendarEvents().filter(e => e.id !== id));
-}
-
-// ============================================================================
 // INTERNAL MESSAGES & REQUESTS STORE (Teacher <-> Director communication)
 // ============================================================================
 
@@ -2949,35 +2801,6 @@ export function deleteMessage(id) {
   saveStoredMessages(getStoredMessages().filter(m => m.id !== id));
 }
 
-// ============================================================================
-// CLASSROOM SEATING CHART STORE (ប្លង់អង្គុយសិស្ស)
-// Structure: { [classId]: { rows, cols, seats: { ["r-c"]: studentId } } }
-// ============================================================================
-
-export function getStoredSeating() {
-  try {
-    const saved = schoolStorage.getItem('rsr_seating_records');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
-  } catch (e) {
-    console.error('Error loading seating:', e);
-  }
-  return {};
-}
-
-export function saveClassSeating(classId, seatingObj) {
-  try {
-    const all = getStoredSeating();
-    all[classId] = seatingObj;
-    schoolStorage.setItem('rsr_seating_records', JSON.stringify(all));
-    window.dispatchEvent(new Event('rsr_seating_updated'));
-  } catch (e) {
-    console.error('Error saving seating:', e);
-  }
-}
-
 // Real-time event subscription helper for all school data stores
 // Uses same-tab custom events + `storage` + BroadcastChannel so installed Shortcut App windows
 // and open browser tabs stay 100% synchronized in real time.
@@ -2999,13 +2822,9 @@ const SCHOOL_SYNC_EVENTS = [
   'rsr_agreements_updated',
   'rsr_plans_updated',
   'rsr_homework_updated',
-  'rsr_teaching_logs_updated',
   'rsr_leave_requests_updated',
   'rsr_library_updated',
-  'rsr_exams_updated',
-  'rsr_calendar_updated',
   'rsr_messages_updated',
-  'rsr_seating_updated',
   'rsr_settings_updated',
   'rsr_current_user_updated'
 ];

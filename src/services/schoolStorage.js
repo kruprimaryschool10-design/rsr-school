@@ -23,13 +23,9 @@ export const COLLECTIONS = {
   },
   plans: { key: 'rsr_plans_records', event: 'rsr_plans_updated', kind: 'tree', depth: 3 },
   homework: { key: 'rsr_homework_list', event: 'rsr_homework_updated', kind: 'list', order: 'newest' },
-  teachingLogs: { key: 'rsr_teaching_logs', event: 'rsr_teaching_logs_updated', kind: 'list', order: 'newest' },
   leaveRequests: { key: 'rsr_leave_requests', event: 'rsr_leave_requests_updated', kind: 'list', order: 'newest' },
   library: { key: 'rsr_library_items', event: 'rsr_library_updated', kind: 'list', order: 'newest' },
-  exams: { key: 'rsr_exams_list', event: 'rsr_exams_updated', kind: 'list', order: 'newest' },
-  calendar: { key: 'rsr_calendar_events', event: 'rsr_calendar_updated', kind: 'list', order: 'date' },
-  messages: { key: 'rsr_messages_list', event: 'rsr_messages_updated', kind: 'list', order: 'newest' },
-  seating: { key: 'rsr_seating_records', event: 'rsr_seating_updated', kind: 'tree', depth: 1 }
+  messages: { key: 'rsr_messages_list', event: 'rsr_messages_updated', kind: 'list', order: 'newest' }
 };
 
 export const KEY_TO_COLLECTION = Object.fromEntries(

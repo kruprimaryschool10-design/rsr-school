@@ -11,7 +11,6 @@ import {
   Settings2,
   Calendar,
   FileText,
-  GraduationCap,
   Trophy,
   ArrowUpDown,
   Info,
@@ -44,7 +43,6 @@ import { formatKhmerMonthOnly } from '../../utils/khmerDate';
 import ExportButtons from './ExportButtons';
 import SheetFooter from './SheetFooter';
 import SignatureDate from './SignatureDate';
-import ExamsView from './ExamsView';
 import TermYearlyGradesView from './TermYearlyGradesView';
 
 // Exact Weighted Subject Presets from T Ty Saonann1-3 3-5 5-6 (July).xlsx (Total = 100%)
@@ -238,7 +236,6 @@ export default function GradesView({
   teachers,
   settings,
   initialClassId,
-  initialMode = 'entry',
   onSelectClassId,
   dataVersion,
   onNavigate
@@ -249,7 +246,7 @@ export default function GradesView({
     const withStudents = classes.find(c => (c.studentsList?.length || 0) > 0);
     return withStudents?.id || classes[0]?.id || null;
   });
-  const [mode, setMode] = useState(initialMode || 'entry'); // 'entry' | 'ranking' | 'termYearly' | 'reportCards' | 'exams'
+  const [mode, setMode] = useState('entry'); // 'entry' | 'ranking' | 'termYearly' | 'reportCards'
   const [showSubjectCfg, setShowSubjectCfg] = useState(false);
   const [showScaleInfo, setShowScaleInfo] = useState(false);
   const [sortBy, setSortBy] = useState('no'); // 'no' | 'rank'
@@ -259,10 +256,6 @@ export default function GradesView({
   const [reportRow, setReportRow] = useState(null);
   const [isDirty, setIsDirty] = useState(false);
   const [toast, setToast] = useState(null);
-
-  useEffect(() => {
-    if (initialMode) setMode(initialMode);
-  }, [initialMode]);
 
   useEffect(() => {
     if (initialClassId && classes.some(c => c.id === initialClassId)) {
@@ -512,7 +505,7 @@ export default function GradesView({
       {/* MAIN TOOLBAR */}
       <div className="print-hide bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 flex-wrap">
-          {mode !== 'exams' && mode !== 'termYearly' && (
+          {mode !== 'termYearly' && (
             /* Pure Khmer Month Picker Pill (replaces English "December 2026"!) */
             <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
               <button
@@ -583,19 +576,10 @@ export default function GradesView({
               <FileText className="w-3.5 h-3.5" />
               <span>ព្រឹត្តិបត្រ</span>
             </button>
-            <button
-              onClick={() => setMode('exams')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition inline-flex items-center gap-1 ${
-                mode === 'exams' ? 'bg-white text-[#0B3673] shadow-2xs' : 'text-slate-600'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>តេស្ត & ប្រឡង</span>
-            </button>
           </div>
         </div>
 
-        {mode !== 'exams' && mode !== 'termYearly' && (
+        {mode !== 'termYearly' && (
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             {(mode === 'entry' || mode === 'ranking') && (
               <>
@@ -690,7 +674,7 @@ export default function GradesView({
       </div>
 
       {/* RSR Grade Scale Legend */}
-      {showScaleInfo && mode !== 'exams' && mode !== 'termYearly' && (
+      {showScaleInfo && mode !== 'termYearly' && (
         <div className="print-hide rounded-2xl bg-[#f4f7fb] border border-[#dce4ef] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-bold text-[#053463] mr-1">មាត្រដ្ឋាននិទ្ទេស RSR (លើ 100%):</span>
@@ -716,14 +700,6 @@ export default function GradesView({
           dataVersion={dataVersion}
           onSelectClass={handleSelectClass}
           onToast={showToast}
-        />
-      ) : mode === 'exams' ? (
-        <ExamsView
-          user={user}
-          classes={classes}
-          teachers={teachers}
-          settings={settings}
-          dataVersion={dataVersion}
         />
       ) : (
         <>

@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import {
   TIMETABLE_DAYS,
-  DEFAULT_PERIODS,
+  TIMETABLE_PERIODS,
+  getClassPeriods,
   getStoredTimetables,
   saveClassTimetable,
   getDefaultSubjectsForClass,
@@ -48,6 +49,10 @@ function getSubjectColor(subject) {
   return SUBJECT_COLORS[hash % SUBJECT_COLORS.length];
 }
 
+function studiesAt(cls, shift, periodIdx) {
+  return getClassPeriods(cls)[shift].some(p => p.idx === periodIdx);
+}
+
 function getTodayDayKey() {
   const map = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri' };
   return map[new Date().getDay()] || '';
@@ -64,7 +69,7 @@ export default function TimetableView({
   dataVersion
 }) {
   const [mode, setMode] = useState('class'); // 'class' | 'mine'
-  const [shift, setShift] = useState('morning'); // 'morning' | 'afternoon'
+  const [pickedShift, setPickedShift] = useState('morning'); // 'morning' | 'afternoon'
   const [selectedId, setSelectedId] = useState(() => {
     if (initialClassId && classes.some(c => c.id === initialClassId)) return initialClassId;
     return classes[0]?.id || null;
@@ -79,6 +84,45 @@ export default function TimetableView({
   }, [initialClassId, classes]);
 
   const currentClass = classes.find(c => c.id === selectedId) || classes[0] || null;
+  // A class shows only the hours it studies. The morning/afternoon switch is needed only for a full-day class.
+  const classPeriods = useMemo(() => getClassPeriods(currentClass), [currentClass]);
+  const classShifts = ['morning', 'afternoon'].filter(s => classPeriods[s].length > 0);
+  const showShiftSwitch = mode === 'mine' || classShifts.length > 1;
+  const shift = showShiftSwitch ? pickedShift : classShifts[0];
+
+  // Build "My Teaching Schedule" across ALL school classes where teacher name matches
+  const myTeachingGrid = useMemo(() => {
+    const allTt = getStoredTimetables();
+    const allClasses = getAllClasses();
+    const myName = String(user?.name || '').trim().toLowerCase();
+    const grid = {};
+    TIMETABLE_PERIODS[shift].forEach((_, pIdx) => {
+      grid[pIdx] = {};
+      TIMETABLE_DAYS.forEach(d => {
+        const hits = [];
+        allClasses.forEach(cls => {
+          if (!studiesAt(cls, shift, pIdx)) return;
+          const cell = allTt[cls.id]?.[shift]?.[pIdx]?.[d.key];
+          if (cell && cell.subject) {
+            const cellTeacher = String(cell.teacher || cls.teacher || '').trim().toLowerCase();
+            if (myName && (cellTeacher === myName || cellTeacher.includes(myName))) {
+              hits.push({ className: cls.name, subject: cell.subject });
+            }
+          }
+        });
+        grid[pIdx][d.key] = hits;
+      });
+    });
+    return grid;
+  }, [user?.name, shift, dataVersion]);
+
+  const periods = useMemo(() => {
+    if (mode === 'class') return classPeriods[shift];
+    const all = TIMETABLE_PERIODS[shift].map((label, idx) => ({ idx, label }));
+    const taught = all.filter(p => TIMETABLE_DAYS.some(d => myTeachingGrid[p.idx][d.key].length > 0));
+    return taught.length > 0 ? taught : all;
+  }, [mode, classPeriods, shift, myTeachingGrid]);
+
   const directorInfo = getDirectorInfo(teachers);
 
   const [draft, setDraft] = useState({ morning: {}, afternoon: {} });
@@ -124,7 +168,11 @@ export default function TimetableView({
   };
 
   const handleClearShift = () => {
-    setDraft(prev => ({ ...prev, [shift]: {} }));
+    setDraft(prev => {
+      const kept = { ...(prev[shift] || {}) };
+      periods.forEach(p => delete kept[p.idx]);
+      return { ...prev, [shift]: kept };
+    });
     setToast(`បានសម្អាត${shift === 'morning' ? 'វេនព្រឹក' : 'វេនរសៀល'}! សូមចុច «រក្សាទុក» ដើម្បីបញ្ជាក់។`);
     setTimeout(() => setToast(null), 2600);
   };
@@ -137,7 +185,7 @@ export default function TimetableView({
     }
     let updatedCount = 0;
     const shiftDraft = { ...(draft[shift] || {}) };
-    DEFAULT_PERIODS[shift].forEach((_, pIdx) => {
+    periods.forEach(({ idx: pIdx }) => {
       const row = { ...(shiftDraft[pIdx] || {}) };
       TIMETABLE_DAYS.forEach(d => {
         const cell = row[d.key];
@@ -178,13 +226,13 @@ export default function TimetableView({
     if (mode !== 'class' || !currentClass) return map;
     const allTt = getStoredTimetables();
     const allClasses = getAllClasses();
-    DEFAULT_PERIODS[shift].forEach((_, pIdx) => {
+    periods.forEach(({ idx: pIdx }) => {
       TIMETABLE_DAYS.forEach(d => {
         const cell = draft[shift]?.[pIdx]?.[d.key];
         const teacherName = String(cell?.teacher || '').trim();
         if (!teacherName || !cell?.subject) return;
         const clash = allClasses.find(cls => {
-          if (cls.id === currentClass.id) return false;
+          if (cls.id === currentClass.id || !studiesAt(cls, shift, pIdx)) return false;
           const other = allTt[cls.id]?.[shift]?.[pIdx]?.[d.key];
           return other?.subject && String(other.teacher || '').trim() === teacherName;
         });
@@ -194,13 +242,13 @@ export default function TimetableView({
       });
     });
     return map;
-  }, [mode, currentClass, shift, draft, dataVersion]);
+  }, [mode, currentClass, shift, periods, draft, dataVersion]);
 
   const timetableStats = useMemo(() => {
     let filledPeriods = 0;
     const subjects = new Set();
     if (mode === 'mine') {
-      DEFAULT_PERIODS[shift].forEach((_, pIdx) => {
+      periods.forEach(({ idx: pIdx }) => {
         TIMETABLE_DAYS.forEach(d => {
           const hits = myTeachingGrid[pIdx]?.[d.key] || [];
           if (hits.length > 0) {
@@ -210,7 +258,7 @@ export default function TimetableView({
         });
       });
     } else {
-      DEFAULT_PERIODS[shift].forEach((_, pIdx) => {
+      periods.forEach(({ idx: pIdx }) => {
         TIMETABLE_DAYS.forEach(d => {
           const cell = draft[shift]?.[pIdx]?.[d.key];
           if (cell?.subject) {
@@ -222,15 +270,15 @@ export default function TimetableView({
     }
     return {
       filledPeriods,
-      totalSlots: DEFAULT_PERIODS[shift].length * TIMETABLE_DAYS.length,
+      totalSlots: periods.length * TIMETABLE_DAYS.length,
       subjectCount: subjects.size,
       conflictCount: Object.keys(conflictsMap).length
     };
-  }, [mode, shift, draft, conflictsMap]);
+  }, [mode, shift, periods, myTeachingGrid, draft, conflictsMap]);
 
   const handleExportCSV = () => {
     const headers = ['ម៉ោងសិក្សា', ...TIMETABLE_DAYS.map(d => `ថ្ងៃ${d.label}`)];
-    const rows = DEFAULT_PERIODS[shift].map((timeRange, pIdx) => [
+    const rows = periods.map(({ label: timeRange, idx: pIdx }) => [
       timeRange,
       ...TIMETABLE_DAYS.map(d => {
         if (mode === 'mine') {
@@ -247,31 +295,6 @@ export default function TimetableView({
     setToast('បានទាញយកកាលវិភាគ Excel/CSV រួចរាល់!');
     setTimeout(() => setToast(null), 2600);
   };
-
-  // Build "My Teaching Schedule" across ALL school classes where teacher name matches
-  const myTeachingGrid = useMemo(() => {
-    const allTt = getStoredTimetables();
-    const allClasses = getAllClasses();
-    const myName = String(user?.name || '').trim().toLowerCase();
-    const grid = {};
-    DEFAULT_PERIODS[shift].forEach((_, pIdx) => {
-      grid[pIdx] = {};
-      TIMETABLE_DAYS.forEach(d => {
-        const hits = [];
-        allClasses.forEach(cls => {
-          const cell = allTt[cls.id]?.[shift]?.[pIdx]?.[d.key];
-          if (cell && cell.subject) {
-            const cellTeacher = String(cell.teacher || cls.teacher || '').trim().toLowerCase();
-            if (myName && (cellTeacher === myName || cellTeacher.includes(myName))) {
-              hits.push({ className: cls.name, subject: cell.subject });
-            }
-          }
-        });
-        grid[pIdx][d.key] = hits;
-      });
-    });
-    return grid;
-  }, [user?.name, shift, dataVersion]);
 
   const subjectSuggestions = useMemo(
     () => (currentClass ? getDefaultSubjectsForClass(currentClass) : []),
@@ -312,9 +335,9 @@ export default function TimetableView({
             </button>
           </div>
 
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+          {showShiftSwitch && <div className="inline-flex bg-slate-100 p-1 rounded-xl">
             <button
-              onClick={() => setShift('morning')}
+              onClick={() => setPickedShift('morning')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 shift === 'morning' ? 'bg-amber-400 text-slate-950 shadow-2xs' : 'text-slate-600'
               }`}
@@ -322,14 +345,14 @@ export default function TimetableView({
               វេនព្រឹក
             </button>
             <button
-              onClick={() => setShift('afternoon')}
+              onClick={() => setPickedShift('afternoon')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 shift === 'afternoon' ? 'bg-[#0B3673] text-white shadow-2xs' : 'text-slate-600'
               }`}
             >
               វេនរសៀល
             </button>
-          </div>
+          </div>}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -506,7 +529,7 @@ export default function TimetableView({
                   return (
                     <th
                       key={d.key}
-                      className={`border border-blue-900/60 py-2.5 px-2 text-center min-w-[130px] ${
+                      className={`border border-blue-900/60 py-2.5 px-2 text-center min-w-[122px] ${
                         isToday ? 'bg-amber-400 text-[#053463]' : ''
                       }`}
                     >
@@ -522,7 +545,7 @@ export default function TimetableView({
               </tr>
             </thead>
             <tbody>
-              {DEFAULT_PERIODS[shift].map((timeRange, pIdx) => (
+              {periods.map(({ label: timeRange, idx: pIdx }) => (
                 <tr key={timeRange} className="even:bg-slate-50/40">
                   <td className="border border-slate-300 py-2 px-2 text-center font-bold text-[#0B3673] bg-blue-50/40 whitespace-nowrap">
                     {timeRange}

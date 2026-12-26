@@ -9,7 +9,7 @@ import { splitCollection, joinCollection, merge3, same } from './syncCore';
 
 const NAMES = Object.keys(COLLECTIONS);
 const CLASS_COLLECTIONS = ['khmerClasses', 'foreignClasses', 'computerClasses'];
-const TEACHER_READ_ONLY = new Set(['teachers', 'settings', 'announcements', 'calendar']);
+const TEACHER_READ_ONLY = new Set(['teachers', 'settings', 'announcements']);
 const PAGE = 200;
 const POLL_MS = 15000;
 const FULL_PULL_MS = 24 * 3600 * 1000;

@@ -11,6 +11,7 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Check,
   Megaphone,
   Pin,
@@ -19,10 +20,7 @@ import {
   X,
   Phone,
   BarChart3,
-  BookOpenCheck,
-  GraduationCap,
   MessageSquare,
-  CalendarDays,
   Quote,
   Library
 } from 'lucide-react';
@@ -35,11 +33,11 @@ import {
   addAnnouncement,
   deleteAnnouncement,
   getStoredTuition,
-  getStoredTeachingLogs,
-  getStoredExams,
   getStoredMessages,
-  getStoredCalendarEvents,
   getStoredGrades,
+  getSchoolSettings,
+  saveSchoolSettings,
+  getSchoolYearOptions,
   toKhmerNum
 } from '../../data/schoolData';
 
@@ -112,6 +110,37 @@ function getFullDateString(lang) {
   const month = KHMER_MONTHS[d.getMonth()];
   const year = toKhmerNum(d.getFullYear());
   return `${wk} ទី${day} ខែ${month} ឆ្នាំ${year}`;
+}
+
+/** The yellow school-year badge. The developer taps it to choose another year. */
+function SchoolYearBadge({ year, label, canEdit, className }) {
+  const handleChange = e => {
+    const next = e.target.value;
+    if (!window.confirm(`ប្តូរឆ្នាំសិក្សាពី ${year} ទៅ ${next} សម្រាប់សាលាទាំងមូល មែនទេ?`)) return;
+    saveSchoolSettings({ ...getSchoolSettings(), academicYear: next });
+  };
+  return (
+    <span className={`relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFD400] text-[#053463] font-extrabold shadow-xs ${className}`}>
+      <span>★</span>
+      <span>{label}</span>
+      {canEdit && (
+        <>
+          <ChevronDown className="w-3 h-3 shrink-0" />
+          <select
+            value={year}
+            onChange={handleChange}
+            aria-label="ប្តូរឆ្នាំសិក្សា"
+            title="ប្តូរឆ្នាំសិក្សា"
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base text-slate-900"
+          >
+            {getSchoolYearOptions(year).map(y => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </>
+      )}
+    </span>
+  );
 }
 
 export default function OverviewView({
@@ -241,7 +270,7 @@ export default function OverviewView({
         { id: 'timetable', label: en ? 'Timetable' : 'កាលវិភាគ', icon: Calendar, color: '#e85700' },
         { id: 'analytics', label: en ? 'Analytics' : 'តាមដាន', icon: BarChart3, color: '#5448c0' },
         { id: 'idcards', label: en ? 'ID Cards' : 'កាតសិស្ស', icon: CreditCard, color: '#0077b6' },
-        { id: 'lessons', label: en ? 'Lessons' : 'ខ្លឹមសារមេរៀន', icon: BookOpenCheck, color: '#15803d' },
+        { id: 'tuition', label: en ? 'Tuition' : 'ថ្លៃសិក្សា', icon: DollarSign, color: '#15803d' },
         { id: 'library', label: en ? 'Library' : 'បណ្ណាល័យ', icon: Library, color: '#0284c7' }
       ];
 
@@ -281,18 +310,6 @@ export default function OverviewView({
     return { paid, totalUSD, pct };
   }, [classes, yearMonth, stats.totalStudents, dataVersion]);
 
-  const lessonAndExamStats = useMemo(() => {
-    const logs = getStoredTeachingLogs().filter(
-      l => l.teacherId === user?.id || (user?.name && l.teacherName === user.name)
-    );
-    const allowedIds = new Set(accessibleClasses.map(c => c.id));
-    const exams = getStoredExams().filter(e => allowedIds.has(e.classId));
-    const monthLogs = logs.filter(l => String(l.dateISO || '').startsWith(yearMonth));
-    const approvedCount = monthLogs.filter(l => l.review?.status === 'approved').length;
-    const pct = monthLogs.length > 0 ? Math.round((approvedCount / monthLogs.length) * 100) : 0;
-    return { totalLogs: monthLogs.length, approvedCount, examCount: exams.length, pct };
-  }, [accessibleClasses, user?.id, user?.name, yearMonth, dataVersion]);
-
   const messageStats = useMemo(() => {
     const allMsgs = getStoredMessages();
     const scoped = isDirector
@@ -301,17 +318,6 @@ export default function OverviewView({
     const pending = scoped.filter(m => m.status !== 'resolved').length;
     return { total: scoped.length, pending };
   }, [isDirector, user?.id, user?.name, dataVersion]);
-
-  const nextEvent = useMemo(() => {
-    const events = getStoredCalendarEvents()
-      .filter(e => e.date >= todayISO)
-      .sort((a, b) => a.date.localeCompare(b.date));
-    if (!events[0]) return null;
-    const diffDays = Math.round(
-      (new Date(`${events[0].date}T00:00:00`) - new Date(`${todayISO}T00:00:00`)) / 86400000
-    );
-    return { ...events[0], diffDays };
-  }, [todayISO, dataVersion]);
 
   const missingGradesCount = useMemo(() => {
     const gradesMonth = getStoredGrades()[yearMonth] || {};
@@ -338,8 +344,7 @@ export default function OverviewView({
 
   const ringRadius = 22;
   const ringCirc = 2 * Math.PI * ringRadius;
-  const leftRingPct = isDirector ? tuitionStats.pct : lessonAndExamStats.pct;
-  const leftRingOffset = ringCirc - (leftRingPct / 100) * ringCirc;
+  const tuitionRingOffset = ringCirc - (tuitionStats.pct / 100) * ringCirc;
 
   return (
     <div className="space-y-3 sm:space-y-3.5">
@@ -366,10 +371,12 @@ export default function OverviewView({
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFD400] text-[#053463] text-[9.5px] font-extrabold shadow-xs shrink-0 whitespace-nowrap">
-              <span>★</span>
-              <span>{settings.academicYear}</span>
-            </span>
+            <SchoolYearBadge
+              year={settings.academicYear}
+              label={settings.academicYear}
+              canEdit={isDeveloper}
+              className="text-[9.5px] shrink-0 whitespace-nowrap"
+            />
           </div>
 
           {/* Row 2: 4-Cornered Verified Blue Portrait Frame + User Identity + Teacher Quote */}
@@ -545,10 +552,12 @@ export default function OverviewView({
             <div className="min-w-0 space-y-1">
               {/* Top Login-Style Badges */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFD400] text-[#053463] text-[11px] font-extrabold shadow-xs">
-                  <span>★</span>
-                  <span>{en ? `AY ${settings.academicYear}` : `ឆ្នាំសិក្សា ${settings.academicYear}`}</span>
-                </span>
+                <SchoolYearBadge
+                  year={settings.academicYear}
+                  label={en ? `AY ${settings.academicYear}` : `ឆ្នាំសិក្សា ${settings.academicYear}`}
+                  canEdit={isDeveloper}
+                  className="text-[11px]"
+                />
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[11px] font-bold shadow-xs">
                   {en ? 'Management System' : 'ប្រព័ន្ធគ្រប់គ្រង'}
                 </span>
@@ -837,9 +846,9 @@ export default function OverviewView({
       {/* ================================================================ */}
       {/* 4. CORE SCHOOL OPERATIONS CARDS (Replacing Agreements & Plans)   */}
       {/* ================================================================ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left Card: Director = Tuition & Staff/Attendance | Teacher = Homework & Exams */}
-        {isDirector ? (
+      <div className={`grid grid-cols-1 gap-4 ${isDirector ? 'lg:grid-cols-2' : ''}`}>
+        {/* Left Card (Director): Tuition & Attendance */}
+        {isDirector && (
           <section className="plp-card p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-bold text-[#053463] flex items-center gap-2">
@@ -905,7 +914,7 @@ export default function OverviewView({
                   strokeWidth="5"
                   strokeLinecap="round"
                   strokeDasharray={ringCirc}
-                  strokeDashoffset={leftRingOffset}
+                  strokeDashoffset={tuitionRingOffset}
                 />
               </svg>
               <div className="flex-1 min-w-0">
@@ -921,74 +930,13 @@ export default function OverviewView({
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
             </button>
           </section>
-        ) : (
-          <section className="plp-card p-4 sm:p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-[#053463]">
-                {en ? 'Daily Lessons & Exams' : 'ខ្លឹមសារមេរៀន & ការប្រឡង'}
-              </h2>
-              <button
-                onClick={() => onNavigate('lessons')}
-                className="text-xs font-bold text-[#0a4a8a] hover:underline inline-flex items-center gap-0.5"
-              >
-                <span>{en ? 'Open' : 'មើលទាំងអស់'}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <button
-              onClick={() => onNavigate('exams')}
-              className="w-full flex items-center gap-3 p-3 rounded-xl bg-[#f8fafd] hover:bg-[#eef3fa] border border-[#e8edf5] transition text-left"
-            >
-              <span className="w-7 h-7 rounded-full bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </span>
-              <span className="flex-1 text-xs sm:text-sm font-semibold text-[#1f2937] truncate">
-                {en ? 'Tests & Exams' : 'តេស្ត & ការប្រឡងក្នុងថ្នាក់'}
-              </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shrink-0">
-                {en ? `${lessonAndExamStats.examCount} exams` : `${toKhmerNum(lessonAndExamStats.examCount)} តេស្ត`}
-              </span>
-              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
-
-            <button
-              onClick={() => onNavigate('lessons')}
-              className="mt-auto flex items-center gap-3.5 p-3 rounded-2xl bg-[#f4f7fb] hover:bg-[#e6eef8] border border-[#e3e9f2] transition text-left"
-            >
-              <svg width="54" height="54" viewBox="0 0 54 54" className="shrink-0 -rotate-90">
-                <circle cx="27" cy="27" r={ringRadius} fill="none" stroke="#dbe5f1" strokeWidth="5" />
-                <circle
-                  cx="27"
-                  cy="27"
-                  r={ringRadius}
-                  fill="none"
-                  stroke={lessonAndExamStats.pct === 100 && lessonAndExamStats.totalLogs > 0 ? '#15803d' : '#0284c7'}
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={leftRingOffset}
-                />
-              </svg>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm font-bold text-[#053463]">
-                  {en ? `Daily Lessons (${lessonAndExamStats.totalLogs})` : `ខ្លឹមសារមេរៀនខែនេះ (${toKhmerNum(lessonAndExamStats.totalLogs)})`}
-                </p>
-                <p className="text-xs text-[#4b5563]">
-                  <strong>{fmtNum(lessonAndExamStats.approvedCount)}</strong> / {fmtNum(lessonAndExamStats.totalLogs)}{' '}
-                  {en ? `reviewed (${lessonAndExamStats.pct}%)` : `បានពិនិត្យ (${toKhmerNum(lessonAndExamStats.pct)}%)`}
-                </p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
-          </section>
         )}
 
-        {/* Right Card: Messages & Upcoming School Calendar Event */}
+        {/* Right Card: Messages */}
         <section className="plp-card p-4 sm:p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm sm:text-base font-bold text-[#053463] flex items-center gap-2">
-              <span>{en ? 'Messages & Calendar' : 'សារ & ប្រតិទិនសាលា'}</span>
+              <span>{en ? 'Messages' : 'សារ & សំណើ'}</span>
               {messageStats.pending > 0 && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                   {en ? `${messageStats.pending} pending` : `${toKhmerNum(messageStats.pending)} រង់ចាំ`}
@@ -1028,29 +976,6 @@ export default function OverviewView({
             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
           </button>
 
-          <button
-            onClick={() => onNavigate('calendar')}
-            className="mt-auto flex items-center gap-3.5 p-3 rounded-2xl bg-[#f4f7fb] hover:bg-[#e6eef8] border border-[#e3e9f2] transition text-left"
-          >
-            <span className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center shrink-0">
-              <CalendarDays className="w-6 h-6" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs sm:text-sm font-bold text-[#053463] truncate">
-                {nextEvent ? nextEvent.title : en ? 'School Calendar' : 'ប្រតិទិនសាលា'}
-              </p>
-              <p className="text-xs text-[#4b5563]">
-                {nextEvent
-                  ? `${formatDisplayDate(nextEvent.date)} • ${
-                      nextEvent.diffDays === 0
-                        ? en ? 'Today!' : 'ថ្ងៃនេះ!'
-                        : en ? `In ${nextEvent.diffDays} days` : `នៅសល់ ${toKhmerNum(nextEvent.diffDays)} ថ្ងៃ`
-                    }`
-                  : en ? 'View holidays & school events' : 'មើលថ្ងៃឈប់សម្រាក និងកម្មវិធីសាលា'}
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-          </button>
         </section>
       </div>
 
