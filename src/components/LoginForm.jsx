@@ -39,9 +39,6 @@ export default function LoginForm({
 
   return (
     <div className="relative w-full h-full bg-white rounded-2xl lg:rounded-r-2xl lg:rounded-l-none p-6 sm:p-8 lg:p-10 flex flex-col justify-center shadow-lg lg:shadow-none border lg:border-none border-slate-100">
-      {['', 'is-right', 'is-bottom', 'is-right is-bottom'].map(c => (
-        <span key={c} className={`rsr-kbach-corner ${c}`} aria-hidden="true" />
-      ))}
       <div className="relative">
         {/* Header Title */}
         <div className="text-center lg:text-left mb-6">

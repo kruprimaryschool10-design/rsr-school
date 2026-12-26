@@ -507,21 +507,6 @@
   margin: 4px auto 0;
   background: url("./assets/school/kbach-divider.webp") center / contain no-repeat;
 }
-.rsr-kbach-corner {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 76px;
-  height: 76px;
-  pointer-events: none;
-  background: url("./assets/school/kbach-corner.webp") left top / contain no-repeat;
-}
-.rsr-kbach-corner.is-right { left: auto; right: 8px; transform: scaleX(-1); }
-.rsr-kbach-corner.is-bottom { top: auto; bottom: 8px; transform: scaleY(-1); }
-.rsr-kbach-corner.is-right.is-bottom { transform: scale(-1, -1); }
-@media (min-width: 1024px) {
-  .rsr-kbach-corner { width: 104px; height: 104px; }
-}
 .rsr-kbach-side { display: none; }
 @media (min-width: 1280px) {
   .rsr-kbach-side {
