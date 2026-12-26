@@ -154,7 +154,7 @@
 /* Traditional lattice SVG pattern for desktop wallpaper */
 .desktop-bg-pattern {
   background-color: #f0f4f9;
-  background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239db6d7' fill-opacity='0.16' fill-rule='evenodd'%3E%3Cpath d='M0 20L20 0l20 20-20 20zm4 0l16-16 16 16-16 16zm4 0l12-12 12 12-12 12zm4 0l8-8 8 8-8 8z'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("./assets/khmer/kbach-blue.svg");
 }
 
 /* Hero card internal kbach motif background */
@@ -393,20 +393,18 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.14;
-  background-image: url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 2L54 28L28 54L2 28L28 2zm0 9L45 28L28 45L11 28L28 11zm0 9L36 28L28 36L20 28L28 20z' fill='none' stroke='%2393c5fd' stroke-width='1.2'/%3E%3C/svg%3E");
-  background-size: 56px 56px;
+  opacity: 0.12;
+  background-image: url("./assets/khmer/kbach-light.svg");
+  background-size: 76px 76px;
 }
 
 .rsr-hero-banner::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36%;
+  inset: 0;
+  opacity: 0.2;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(147, 197, 253, 0.09) 100%);
+  background: url("./assets/khmer/temples.svg") right bottom / min(100%, 760px) auto no-repeat;
 }
 
 .rsr-avatar-halo {
@@ -464,26 +462,35 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.06;
+  opacity: 0.14;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 0L56 28L28 56L0 28L28 0zm0 8L48 28L28 48L8 28L28 8zm0 10L38 28L28 38L18 28L28 18z' fill='%23ffffff' fill-rule='evenodd'/%3E%3C/svg%3E");
-  background-size: 56px 56px;
+  background-image: url("./assets/khmer/kbach-light.svg");
+  background-size: 84px 84px;
 }
 
 .plp-banner-angkor {
   position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 1200 / 330;
+  opacity: 0.8;
+  pointer-events: none;
+  background: url("./assets/khmer/temples.svg") center bottom / 100% auto no-repeat;
+}
+
+/* Rumduol, the national flower, in the top corners */
+.plp-banner-rumdul {
+  position: absolute;
   top: 0;
   right: 0;
-  width: 65%;
-  height: 100%;
-  opacity: 0.28;
+  width: 27%;
+  max-width: 130px;
+  aspect-ratio: 240 / 220;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 360' preserveAspectRatio='xMaxYMax slice'%3E%3Cpath fill='%23ffffff' d='M0,360 L0,295 L120,295 L140,250 L165,250 L185,295 L280,295 L305,230 L325,230 L345,175 L365,130 L385,175 L405,230 L425,295 L490,295 L520,210 L545,140 L570,70 L595,35 L620,70 L645,140 L670,210 L700,295 L770,295 L790,230 L810,175 L830,130 L850,175 L870,230 L890,295 L980,295 L1000,250 L1025,250 L1045,295 L1200,295 L1200,360 Z'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: right bottom;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 58%);
-  mask-image: linear-gradient(90deg, transparent, #000 58%);
+  background: url("./assets/khmer/rumdul.svg") center / contain no-repeat;
 }
+.plp-banner-rumdul.is-left { right: auto; left: 0; transform: scaleX(-1); }
 
 /* Pastel Khmer-patterned shortcut tiles (identical feel to PLP home-shortcut) */
 .plp-shortcut {
@@ -508,13 +515,13 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.065;
+  opacity: 0.13;
   pointer-events: none;
   background-color: var(--tile);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22L22 0zm0 8L36 22L22 36L8 22L22 8z' fill='%23000'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22L22 0zm0 8L36 22L22 36L8 22L22 8z' fill='%23000'/%3E%3C/svg%3E");
-  -webkit-mask-size: 44px 44px;
-  mask-size: 44px 44px;
+  -webkit-mask-image: url("./assets/khmer/kbach-light.svg");
+  mask-image: url("./assets/khmer/kbach-light.svg");
+  -webkit-mask-size: 64px 64px;
+  mask-size: 64px 64px;
 }
 
 .plp-shortcut:hover {
@@ -696,3 +703,62 @@ table.rsr-one-line tbody td:not([colspan]) {
 table.rsr-tight th,
 table.rsr-tight td { padding-left: 3px !important; padding-right: 3px !important; }
 table.rsr-one-line tbody tr { height: 26px !important; }
+
+/* Certificates: a full A4 landscape page in real units (CertificateSheet.jsx) */
+.print-sheet.rsr-cert-sheet { width: 297mm; background: #ffffff; }
+.rsr-cert-page {
+  position: relative;
+  width: 297mm;
+  height: 209.8mm;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: 'Khmer OS Siemreap', 'Siemreap', 'Battambang', sans-serif;
+  break-after: page;
+}
+.rsr-cert-page:last-child { break-after: auto; }
+.rsr-cert-page p { margin: 0; }
+.rsr-cert-page img.rsr-cert-border { position: absolute; left: 0; top: 0; width: 297mm; height: 210mm; max-width: none !important; }
+.rsr-cert-page img.rsr-cert-watermark { position: absolute; left: 88.5mm; top: 58mm; width: 120mm; height: 120mm; opacity: 0.13; }
+.rsr-cert-head { position: absolute; left: 25mm; right: 25mm; top: 23.5mm; display: flex; text-align: center; white-space: nowrap; }
+.rsr-cert-org { width: 82mm; color: #14284b; }
+.rsr-cert-logo { height: 20mm; display: flex; justify-content: center; }
+.rsr-cert-logo img { height: 20mm; width: auto; max-width: 40mm; }
+.rsr-cert-org-kh { font-size: 10pt; line-height: 1.9 !important; }
+.rsr-cert-org-en { font: 700 8.5pt/1.3 'Times New Roman', Times, serif; }
+.rsr-cert-nation { flex: 1; font-size: 11.5pt; color: #14284b; }
+.rsr-cert-nation p { line-height: 1.75 !important; }
+.rsr-cert-nation p.rsr-cert-nation-en { font: 700 10.5pt/1.2 'Times New Roman', Times, serif; line-height: 1.2 !important; }
+.rsr-cert-title { position: absolute; left: 0; right: 0; top: 57.5mm; text-align: center; font-size: 23pt; line-height: 1.8 !important; color: #1565b8; white-space: nowrap; }
+.rsr-cert-title-en { position: absolute; left: 0; right: 0; top: 73mm; text-align: center; font: 700 14pt/1.2 'Times New Roman', Times, serif; letter-spacing: 0.04em; color: #8f2f3a; }
+.rsr-cert-cols { position: absolute; left: 27mm; right: 27mm; top: 82mm; display: flex; gap: 9mm; }
+.rsr-cert-en, .rsr-cert-kh { width: 117mm; }
+.rsr-cert-line { white-space: nowrap; }
+.rsr-cert-en .rsr-cert-line { font: 700 11.5pt/8.2mm Arial, Helvetica, sans-serif; }
+.rsr-cert-en .rsr-cert-line.rsr-cert-lead { font-family: 'Times New Roman', Times, serif; }
+.rsr-cert-kh .rsr-cert-line { font-size: 12pt; line-height: 8.2mm; }
+.rsr-cert-kh .rsr-cert-line.rsr-cert-lead { font-size: 11pt; line-height: 8.2mm !important; }
+.rsr-cert-value { font-weight: 700; color: #1565b8; }
+.rsr-cert-en .rsr-cert-value { font-family: 'Times New Roman', Times, serif; font-size: 1.1em; }
+.rsr-cert-foot { position: absolute; left: 27mm; right: 27mm; top: 142.5mm; display: flex; justify-content: space-between; text-align: center; white-space: nowrap; }
+.rsr-cert-sign { position: relative; width: 90mm; height: 44mm; font-size: 10.5pt; line-height: 1.7; }
+.rsr-cert-date-en { font: 700 11pt/1.5 'Times New Roman', Times, serif; }
+.rsr-cert-role-en { font: 700 13pt/1.5 'Times New Roman', Times, serif; }
+.rsr-cert-role-kh { font-size: 10.5pt; line-height: 1.8 !important; }
+.rsr-cert-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12pt; line-height: 1.8 !important; color: #a3202e; }
+.rsr-cert-name.rsr-cert-name-en { font: 700 13pt/1.8 'Times New Roman', Times, serif; }
+.rsr-cert-photo-box { width: 40mm; font: 9pt/1.5 Arial, Helvetica, sans-serif; color: #1f3f77; }
+.rsr-cert-photo {
+  width: 26.6mm;
+  height: 40mm;
+  margin: 0 auto;
+  box-sizing: border-box;
+  border: 0.25mm solid #b9c3d3;
+  background: #ffffff center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Khmer OS Siemreap', 'Siemreap', 'Battambang', sans-serif;
+  color: #8390a5;
+}

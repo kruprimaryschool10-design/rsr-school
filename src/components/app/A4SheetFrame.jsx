@@ -16,7 +16,9 @@ import {
   prepareSheetClone,
   printDocument,
   downloadAsPDF,
-  downloadAsPNG
+  downloadAsPNG,
+  downloadPagesAsPDF,
+  downloadElementAsPNG
 } from '../../utils/exportDoc';
 import { fitTablesOneLine } from '../../utils/fitTables';
 import { toKhmerNum } from '../../data/schoolData';
@@ -41,6 +43,7 @@ export default function A4SheetFrame({
   disabled = false,
   showDeskBg = true,
   showToolbar = true,
+  fullPageSelector = null, // pages that already include their own margins (certificates)
   className = ''
 }) {
   const isLandscape = orientation === 'landscape';
@@ -177,7 +180,7 @@ export default function A4SheetFrame({
         cloned.style.borderRadius = '0';
         cloned.style.border = 'none';
         const phone = window.innerWidth < 640;
-        cloned.style.padding = phone ? '18px 14px' : isLandscape ? '18px 22px' : '22px 24px';
+        cloned.style.padding = fullPageSelector ? '0' : phone ? '18px 14px' : isLandscape ? '18px 22px' : '22px 24px';
         cloned.style.background = '#ffffff';
         mount.appendChild(cloned);
         fitTablesOneLine(mount);
@@ -287,8 +290,13 @@ export default function A4SheetFrame({
     if (!target) return;
     setBusy(kind);
     try {
-      if (kind === 'print') {
-        await printDocument(target, { orientation, paperSize, title: filename });
+      const fullPages = fullPageSelector ? target.querySelectorAll(fullPageSelector) : [];
+      if (fullPages.length && kind === 'pdf') {
+        await downloadPagesAsPDF(filename, fullPages, { orientation });
+      } else if (fullPages.length && kind === 'png') {
+        await downloadElementAsPNG(filename, fullPages[0], 3);
+      } else if (kind === 'print') {
+        await printDocument(target, { orientation, paperSize, title: filename, fullPage: Boolean(fullPageSelector) });
       } else if (kind === 'pdf') {
         await downloadAsPDF(filename, target, { orientation, paperSize });
       } else if (kind === 'png') {
@@ -355,7 +363,7 @@ export default function A4SheetFrame({
           ref={innerRef}
           onClick={e => {
             // On phones, tapping the paper opens it full screen (buttons and fields keep working)
-            if (isScaled && !e.target.closest('a, button, input, select, textarea, label')) openFullscreen();
+            if (isScaled && showToolbar && !e.target.closest('a, button, input, select, textarea, label')) openFullscreen();
           }}
           className={`a4-sheet-inner ${isScaled ? 'a4-sheet-scaled-inner' : ''}`}
           style={

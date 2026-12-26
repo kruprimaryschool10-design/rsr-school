@@ -375,21 +375,22 @@ async function renderAtRealSize(el, scale) {
   }
 }
 
-/** One PDF page per element; each element must already be laid out as a full A4 portrait page. */
-export async function downloadPagesAsPDF(filename, pageElements) {
+/** One PDF page per element; each element must already be laid out as a full A4 page. */
+export async function downloadPagesAsPDF(filename, pageElements, { orientation = 'portrait' } = {}) {
+  const landscape = orientation === 'landscape';
   const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const pdf = new jsPDF({ orientation: landscape ? 'l' : 'p', unit: 'mm', format: 'a4' });
   const pages = Array.from(pageElements);
   for (let i = 0; i < pages.length; i += 1) {
     const canvas = await renderAtRealSize(pages[i], 3);
     if (i > 0) pdf.addPage();
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, landscape ? 297 : 210, landscape ? 210 : 297);
   }
   pdf.save(`${sanitizeFileName(filename)}.pdf`);
 }
 
-export async function downloadElementAsPNG(filename, element) {
-  const canvas = await renderAtRealSize(element, 4);
+export async function downloadElementAsPNG(filename, element, scale = 4) {
+  const canvas = await renderAtRealSize(element, scale);
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
   a.download = `${sanitizeFileName(filename)}.png`;
@@ -402,6 +403,7 @@ export async function downloadElementAsPNG(filename, element) {
 export async function printDocument(target = null, options = {}) {
   const orientation = options.orientation === 'landscape' ? 'landscape' : 'portrait';
   const paperSize = options.paperSize === 'a5' ? 'a5' : 'a4';
+  const fullPage = Boolean(options.fullPage); // the sheet draws its own margins, e.g. certificates
   const pageSizeLabel = paperSize === 'a5' ? 'A5' : 'A4';
   const title = String(options.title || 'RSR Document').replace(/[<>]/g, '');
   const source = resolveTarget(target);
@@ -482,7 +484,7 @@ export async function printDocument(target = null, options = {}) {
   <style>
     @page {
       size: ${pageSizeLabel} ${orientation};
-      margin: ${paperSize === 'a5' ? '4mm' : '5mm 6mm 6mm 6mm'};
+      margin: ${fullPage ? '0' : paperSize === 'a5' ? '4mm' : '5mm 6mm 6mm 6mm'};
     }
     *, *::before, *::after {
       -webkit-print-color-adjust: exact !important;
@@ -593,13 +595,13 @@ export async function printDocument(target = null, options = {}) {
 
     // Measure at the real printable width, then let the page rules take over again
     const paperMm = paperSize === 'a5' ? (orientation === 'landscape' ? 210 : 148) : orientation === 'landscape' ? 297 : 210;
-    const widthMm = paperMm - (paperSize === 'a5' ? 8 : 12);
+    const widthMm = paperMm - (fullPage ? 0 : paperSize === 'a5' ? 8 : 12);
     mount.style.width = `${widthMm}mm`;
     fitTablesOneLine(mount);
 
     // A single sheet that is only a little longer than its page is scaled down to stay on one page
     const sheets = mount.querySelectorAll('.print-sheet');
-    if (sheets.length === 1) {
+    if (sheets.length === 1 && !fullPage) {
       const pageMm = paperSize === 'a5' ? (orientation === 'landscape' ? 148 : 210) - 8 : (orientation === 'landscape' ? 210 : 297) - 11;
       const pagePx = (pageMm * 96) / 25.4;
       sheets[0].style.setProperty('min-height', '0', 'important');

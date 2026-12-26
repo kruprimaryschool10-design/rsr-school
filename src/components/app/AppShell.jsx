@@ -1029,6 +1029,7 @@ export default function AppShell({ user, onLogout }) {
 
         {activePage === 'certificates' && (
           <CertificatesView
+            isAdmin={isAdminView}
             classes={accessibleClasses}
             teachers={staffTeachers}
             settings={settings}
