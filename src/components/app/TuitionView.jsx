@@ -19,6 +19,7 @@ import {
   getStoredTuition,
   saveStudentTuition,
   generateReceiptNo,
+  generateTeacherReceiptNo,
   getTuitionDueInfo,
   getDirectorInfo,
   getCashierInfo,
@@ -208,7 +209,9 @@ export default function TuitionView({ user = null, isAdmin = false, classes, tea
     e.preventDefault();
     if (!editingRow) return;
     const existingCount = Object.values(monthMap).filter(r => r.receiptNo).length;
-    const receiptNo = editingRow.rec.receiptNo || generateReceiptNo(yearMonth, existingCount + 1);
+    const receiptNo = editingRow.rec.receiptNo || (isAdmin
+      ? generateReceiptNo(yearMonth, existingCount + 1)
+      : generateTeacherReceiptNo(yearMonth, editingRow.student.id));
     const due = Number(payForm.amountDue) || 0;
     const paid = Number(payForm.amountPaid) || 0;
     const computedStatus = paid <= 0 ? 'unpaid' : paid >= due ? 'paid' : 'partial';
@@ -224,6 +227,7 @@ export default function TuitionView({ user = null, isAdmin = false, classes, tea
       nextPaidDate: paid > 0 ? (payForm.nextPaidDate || calcNextMonthISO(payForm.paidDate)) : '',
       period: payForm.period.trim() || `1 ខែ (${formatKhmerYearMonth(yearMonth)})`,
       cashierName: cashierInfo.name || '',
+      collectedBy: editingRow.rec.collectedBy || user?.name || '',
       receiptNo: paid > 0 ? receiptNo : '',
       note: payForm.note.trim()
     };
@@ -629,6 +633,11 @@ export default function TuitionView({ user = null, isAdmin = false, classes, tea
                             <div className="inline-flex items-center gap-1">
                               {rec.receiptNo ? (
                                 <>
+                                  {rec.collectedBy && (
+                                    <span className="text-[9.5px] text-slate-500" title="អ្នកប្រមូលប្រាក់ (មិនបង្ហាញលើបង្កាន់ដៃ)">
+                                      {rec.collectedBy}
+                                    </span>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => setReceiptRow(row)}
@@ -719,6 +728,12 @@ export default function TuitionView({ user = null, isAdmin = false, classes, tea
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {!isAdmin && (
+              <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-900">
+                សូមយកប្រាក់ដែលប្រមូលបាន ទៅប្រគល់ឱ្យបេឡាធិការ (Cashier){cashierInfo.name ? `៖ ${cashierInfo.name}` : ''}។
+              </p>
+            )}
 
             <form onSubmit={handleSavePayment} className="space-y-3 text-xs sm:text-sm">
               <div className="grid grid-cols-3 gap-2.5">

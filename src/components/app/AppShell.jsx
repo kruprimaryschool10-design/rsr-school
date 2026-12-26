@@ -270,7 +270,7 @@ export default function AppShell({ user, onLogout }) {
 
   // Enforce role-restricted pages
   useEffect(() => {
-    if (!isAdminView && ['classes', 'tuition', 'teachers'].includes(activePage)) {
+    if (!isAdminView && ['classes', 'teachers'].includes(activePage)) {
       setActivePage('overview');
     }
   }, [isAdminView, activePage]);
@@ -303,7 +303,9 @@ export default function AppShell({ user, onLogout }) {
     { id: 'calendar', label: PAGE_TITLES.calendar, icon: CalendarDays, color: 'text-[#be123c]' },
     { id: 'messages', label: PAGE_TITLES.messages, icon: MessageSquare, color: 'text-[#0a4a8a]' },
     { id: 'seating', label: PAGE_TITLES.seating, icon: LayoutGrid, color: 'text-[#0d5ea8]' },
-    ...(isAdminView ? [{ id: 'idcards', label: PAGE_TITLES.idcards, icon: CreditCard, color: 'text-[#15803d]' }] : []),
+    ...(isAdminView
+      ? [{ id: 'idcards', label: PAGE_TITLES.idcards, icon: CreditCard, color: 'text-[#15803d]' }]
+      : [{ id: 'tuition', label: PAGE_TITLES.tuition, icon: DollarSign, color: 'text-[#5448c0]' }]),
     { id: 'settings', label: PAGE_TITLES.settings, icon: Settings, color: 'text-slate-600' }
   ];
 
@@ -314,7 +316,7 @@ export default function AppShell({ user, onLogout }) {
     { id: 'attendance', label: PAGE_TITLES.attendance, icon: CalendarCheck, color: 'text-[#b45309]' },
     { id: 'grades', label: PAGE_TITLES.grades, icon: Award, color: 'text-[#0f766e]' },
     { id: 'timetable', label: PAGE_TITLES.timetable, icon: Calendar, color: 'text-[#e85700]' },
-    ...(isAdminView ? [{ id: 'tuition', label: PAGE_TITLES.tuition, icon: DollarSign, color: 'text-[#5448c0]' }] : []),
+    { id: 'tuition', label: PAGE_TITLES.tuition, icon: DollarSign, color: 'text-[#5448c0]' },
     ...(isAdminView ? [{ id: 'teachers', label: PAGE_TITLES.teachers, icon: UserCog, color: 'text-[#0284c7]' }] : []),
     { id: 'idcards', label: isAdminView ? PAGE_TITLES.idcards : lang === 'en' ? 'Student ID Cards' : 'កាតសិស្ស', icon: CreditCard, color: 'text-[#15803d]' },
     { id: 'library', label: PAGE_TITLES.library, icon: Library, color: 'text-[#b45309]' },
@@ -369,9 +371,8 @@ export default function AppShell({ user, onLogout }) {
       }
     }
 
-    // Monthly tuition reminders. Only the director and developer can read payment records.
-    const tuitionScope = isAdminView ? classes : [];
-    const dueInfo = getTuitionDueStudents(tuitionScope, todayISO);
+    // Monthly tuition reminders: teachers see their own classes only.
+    const dueInfo = getTuitionDueStudents(accessibleClasses, todayISO);
     if (dueInfo.overdue.length > 0) {
       const sampleNames = dueInfo.overdue.slice(0, 2).map(x => x.student.name).join(', ');
       list.push({
@@ -761,7 +762,7 @@ export default function AppShell({ user, onLogout }) {
             onClick={() => setMobileDrawerOpen(false)}
           />
           <aside className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200">
-            <div className="bg-gradient-to-br from-[#053463] to-[#0d5ea8] text-white p-4 flex items-center justify-between gap-2">
+            <div className="rsr-drawer-head bg-gradient-to-br from-[#053463] to-[#0d5ea8] text-white p-4 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="rsr-avatar-chip w-11 h-12 shrink-0 flex items-center justify-center">
                   <div className="w-full h-full rounded-[8px] overflow-hidden bg-[#053463] flex items-center justify-center">
@@ -978,11 +979,11 @@ export default function AppShell({ user, onLogout }) {
           />
         )}
 
-        {activePage === 'tuition' && isAdminView && (
+        {activePage === 'tuition' && (
           <TuitionView
             user={currentUser}
             isAdmin={isAdminView}
-            classes={classes}
+            classes={accessibleClasses}
             teachers={staffTeachers}
             settings={settings}
             dataVersion={dataVersion}

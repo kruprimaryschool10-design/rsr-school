@@ -45,6 +45,7 @@ export default function HeroBanner() {
           <h2 className="text-xs sm:text-sm font-extrabold tracking-wider text-[#facc15] uppercase font-sans">
             R.S.R GENERAL EDUCATION SCHOOL
           </h2>
+          <div className="rsr-kbach-divider" aria-hidden="true" />
         </div>
 
         {/* Motto / Slogan */}

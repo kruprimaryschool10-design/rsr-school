@@ -102,7 +102,7 @@ begin
     when p_collection in ('teachers', 'settings', 'announcements', 'calendar') then
       is_public := true;
     when p_collection = 'tuition' then
-      null; -- director and developer only
+      class_id := p_data ->> 'classId'; -- the class teacher may collect; the cashier keeps the money
     else
       raise exception 'unknown collection %', p_collection;
   end case;
@@ -170,6 +170,19 @@ begin
   -- teacher
   if p_collection in ('khmerClasses', 'foreignClasses', 'computerClasses') then
     return p_old is not null and not p_deleted and o.owner_id = p_me and n.owner_id = p_me;
+  end if;
+
+  if p_collection = 'tuition' then
+    -- a teacher records payments of students in their own classes, and never deletes one
+    return not p_deleted
+       and n.class_id in (select private.my_class_ids())
+       and o.class_id in (select private.my_class_ids())
+       and exists (
+         select 1 from public.app_data c
+         where c.collection in ('khmerClasses', 'foreignClasses', 'computerClasses')
+           and c.item_id = n.class_id and not c.deleted
+           and c.data -> 'studentsList' @> jsonb_build_array(jsonb_build_object('id', split_part(p_item_id, '|', 2)))
+       );
   end if;
 
   if n.class_id is not null
@@ -280,6 +293,11 @@ begin
   end loop;
   return v_out;
 end $$;
+
+-- Payments saved before class teachers could collect: note their class so its teacher can see them.
+update public.app_data
+set class_id = data ->> 'classId', rev = nextval('public.app_data_rev_seq')
+where collection = 'tuition' and class_id is distinct from data ->> 'classId';
 
 -- ---------------------------------------------------------------- staff accounts
 

@@ -25,7 +25,7 @@ export default function GlobalSearchModal({
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const pages = Object.entries(pageTitles)
-      .filter(([id]) => isDirector || !['classes', 'tuition', 'teachers'].includes(id))
+      .filter(([id]) => isDirector || !['classes', 'teachers'].includes(id))
       .filter(([_, label]) => !q || label.toLowerCase().includes(q))
       .slice(0, q ? 6 : 5)
       .map(([id, label]) => ({ type: 'page', id, label }));

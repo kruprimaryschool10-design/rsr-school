@@ -489,15 +489,68 @@
 /* Rumduol, the national flower, in the top corners */
 .plp-banner-rumdul {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 8px;
+  right: 8px;
   width: 27%;
   max-width: 130px;
-  aspect-ratio: 240 / 220;
+  aspect-ratio: 655 / 700;
   pointer-events: none;
-  background: url("./assets/khmer/rumdul.svg") center / contain no-repeat;
+  background: url("./assets/school/rumdul-gold.webp") center / contain no-repeat;
 }
-.plp-banner-rumdul.is-left { right: auto; left: 0; transform: scaleX(-1); }
+.plp-banner-rumdul.is-left { right: auto; left: 8px; transform: scaleX(-1); }
+
+/* Kbach ornaments supplied by the school */
+.rsr-kbach-divider {
+  width: 190px;
+  max-width: 100%;
+  aspect-ratio: 4 / 1;
+  margin: 4px auto 0;
+  background: url("./assets/school/kbach-divider.webp") center / contain no-repeat;
+}
+.rsr-kbach-corner {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 76px;
+  height: 76px;
+  pointer-events: none;
+  background: url("./assets/school/kbach-corner.webp") left top / contain no-repeat;
+}
+.rsr-kbach-corner.is-right { left: auto; right: 8px; transform: scaleX(-1); }
+.rsr-kbach-corner.is-bottom { top: auto; bottom: 8px; transform: scaleY(-1); }
+.rsr-kbach-corner.is-right.is-bottom { transform: scale(-1, -1); }
+@media (min-width: 1024px) {
+  .rsr-kbach-corner { width: 104px; height: 104px; }
+}
+.rsr-kbach-side { display: none; }
+@media (min-width: 1280px) {
+  .rsr-kbach-side {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: calc(25% - 224px);
+    width: 250px;
+    aspect-ratio: 60 / 101;
+    transform: translate(-50%, -50%);
+    opacity: 0.3;
+    pointer-events: none;
+    background: url("./assets/school/kbach-heart-blue.svg") center / contain no-repeat;
+  }
+  .rsr-kbach-side.is-right { left: auto; right: calc(25% - 224px); transform: translate(50%, -50%); }
+}
+.rsr-drawer-head { position: relative; overflow: hidden; }
+.rsr-drawer-head::before {
+  content: "";
+  position: absolute;
+  right: 34px;
+  top: -34px;
+  width: 92px;
+  height: 154px;
+  opacity: 0.35;
+  pointer-events: none;
+  background: url("./assets/school/kbach-heart-gold.svg") center / contain no-repeat;
+}
+.rsr-drawer-head > * { position: relative; }
 
 /* Pastel Khmer-patterned shortcut tiles (identical feel to PLP home-shortcut) */
 .plp-shortcut {
@@ -739,6 +792,12 @@ table.rsr-one-line tbody tr { height: 26px !important; }
 .rsr-cert-nation p.rsr-cert-nation-en { font: 700 10.5pt/1.2 'Times New Roman', Times, serif; line-height: 1.2 !important; }
 .rsr-cert-title { position: absolute; left: 0; right: 0; top: 57.5mm; text-align: center; font-size: 23pt; line-height: 1.8 !important; color: #1565b8; white-space: nowrap; }
 .rsr-cert-title-en { position: absolute; left: 0; right: 0; top: 73mm; text-align: center; font: 700 14pt/1.2 'Times New Roman', Times, serif; letter-spacing: 0.04em; color: #8f2f3a; }
+.rsr-cert-page.is-low .rsr-cert-org { padding-top: 11mm; }
+.rsr-cert-page.is-low .rsr-cert-logo, .rsr-cert-page.is-low .rsr-cert-logo img { height: 13.5mm; }
+.rsr-cert-page.is-low .rsr-cert-nation { padding-top: 5mm; }
+.rsr-cert-page.is-low .rsr-cert-title { top: 60.5mm; }
+.rsr-cert-page.is-low .rsr-cert-title-en { top: 75.5mm; }
+.rsr-cert-page.is-low .rsr-cert-cols { top: 83.5mm; }
 .rsr-cert-cols { position: absolute; left: 27mm; right: 27mm; top: 82mm; display: flex; gap: 9mm; }
 .rsr-cert-en, .rsr-cert-kh { width: 117mm; }
 .rsr-cert-line { white-space: nowrap; }

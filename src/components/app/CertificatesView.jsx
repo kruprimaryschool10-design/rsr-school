@@ -10,7 +10,7 @@ import {
 } from '../../data/schoolData';
 import { printDocument, downloadPagesAsPDF, downloadElementAsPNG } from '../../utils/exportDoc';
 import A4SheetFrame from './A4SheetFrame';
-import CertificateSheet from './CertificateSheet';
+import CertificateSheet, { CERT_BORDERS } from './CertificateSheet';
 
 const CERT_TYPES = [
   { id: 'completion', label: 'វិញ្ញាបនបត្របញ្ជាក់ការសិក្សា' },
@@ -255,6 +255,12 @@ export default function CertificatesView({ classes, teachers, settings, dataVers
               <option value="international">សាលាអន្តរជាតិ អ.អេស.អ</option>
             </select>
           </label>
+          <label className="space-y-1 block">
+            <span className="text-[11px] font-bold text-slate-500">ស៊ុម</span>
+            <select value={form.border || (isCompletion ? 'maroon' : 'gold')} onChange={e => setField('border', e.target.value)} className={inputClass}>
+              {CERT_BORDERS.map(b => <option key={b.id} value={b.id}>{b.label}</option>)}
+            </select>
+          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -265,7 +271,7 @@ export default function CertificatesView({ classes, teachers, settings, dataVers
           {isAdmin && form.showOffice && (
             <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 font-bold text-[#053463] border border-slate-200">
               <ImagePlus className="w-3.5 h-3.5" />
-              <span>{settings.certificateEmblem ? 'ប្តូរ Logo មន្ទីរ' : 'ដាក់ Logo មន្ទីរ'}</span>
+              <span>ប្តូរ Logo</span>
               <input
                 type="file"
                 accept="image/*"

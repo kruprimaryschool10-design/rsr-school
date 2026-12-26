@@ -179,7 +179,9 @@ export default function App() {
       </div>
 
       {/* Main Responsive Container */}
-      <main className="flex-1 flex items-center justify-center p-3 sm:p-6 lg:p-10">
+      <main className="relative flex-1 flex items-center justify-center p-3 sm:p-6 lg:p-10">
+        <span className="rsr-kbach-side" aria-hidden="true" />
+        <span className="rsr-kbach-side is-right" aria-hidden="true" />
         {/* On Mobile Screens (< lg): Stacked Layout */}
         <div className="w-full max-w-md mx-auto space-y-4 lg:hidden">
           <HeroBanner />
@@ -191,7 +193,7 @@ export default function App() {
         </div>
 
         {/* On Desktop Screens (>= lg): Centered Dual-Column Card */}
-        <div className="hidden lg:block w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+        <div className="relative hidden lg:block w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
           <div className="grid grid-cols-12 min-h-[580px]">
             {/* Left Column: Hero Branding Banner */}
             <div className="col-span-5 h-full">

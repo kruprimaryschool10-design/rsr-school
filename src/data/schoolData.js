@@ -2179,6 +2179,14 @@ export function saveStudentTuition(yearMonth, studentId, record) {
   }
 }
 
+/** Receipt number for a class teacher, who cannot see other classes' numbers: built from the student, so it never repeats in a month. */
+export function generateTeacherReceiptNo(yearMonth, studentId) {
+  const ym = String(yearMonth || getTodayISO().slice(0, 7)).replace('-', '');
+  let hash = 0;
+  for (const ch of String(studentId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return `RSR-${ym}-T${(hash % 1679616).toString(36).toUpperCase().padStart(4, '0')}`;
+}
+
 export function generateReceiptNo(yearMonth, seq = 1) {
   const ym = String(yearMonth || getTodayISO().slice(0, 7)).replace('-', '');
   return `RSR-${ym}-${String(seq).padStart(3, '0')}`;
