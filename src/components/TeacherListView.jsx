@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Trash2,
   Edit3,
+  QrCode,
   UserCheck,
   Sparkles,
   AlertCircle,
@@ -24,6 +25,7 @@ import {
   toKhmerNum
 } from '../data/schoolData';
 import { resizeImageTo4x6 } from '../utils/imageUtils';
+import StaffQrModal from './StaffQrModal';
 import { saveStaffAccount, deleteStaffAccount, listAccountIds } from '../services/cloudSession';
 
 export default function TeacherListView({ onBack, embedded = false, isDeveloper = false, onNavigateToClass }) {
@@ -87,6 +89,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
   const [editFormData, setEditFormData] = useState({
     name: '',
     englishName: '',
+    staffCode: '',
     username: '',
     password: '',
     role: 'Teacher',
@@ -110,6 +113,9 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
 
   // Delete Confirmation State
   const [teacherToDelete, setTeacherToDelete] = useState(null);
+
+  // Sign-in QR: { teacher, auto }. Opens by itself for a new account or a new password.
+  const [qrTarget, setQrTarget] = useState(null);
 
   // Director-only Credentials Reset Modal State (Username + Password for regular Teachers only; never Developer/Director)
   const [pwEditTeacher, setPwEditTeacher] = useState(null);
@@ -207,6 +213,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
     setEditFormData({
       name: khmerName,
       englishName: engName,
+      staffCode: teacher.staffCode || '',
       username: teacher.username,
       password: '',
       role: teacher.role || (teacher.isDirector ? 'Director' : 'Teacher'),
@@ -233,6 +240,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
           ...t,
           name: editFormData.name.trim(),
           englishName: editFormData.englishName.trim(),
+          staffCode: editFormData.staffCode.trim(),
           username: cleanUname,
           role: isDev ? 'Developer' : isDir ? 'Director' : 'Teacher',
           classRole: isDev ? (editFormData.classRole || 'Developer • អ្នកគ្រប់គ្រងប្រព័ន្ធ') : editFormData.classRole,
@@ -258,6 +266,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
 
     triggerToast(`បានកែប្រែគណនី «${editFormData.name}» ដោយជោគជ័យ!`);
     setEditingTeacher(null);
+    if (newPassword) setQrTarget({ teacher: updated, auto: true });
   };
 
   // Director & Developer: assign teaching shift ('morning' | 'afternoon' | 'full') to a staff member
@@ -290,6 +299,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
     if (!(await withAccount(() => saveStaffAccount({ ...pwEditTeacher, username: cleanUname }, cleanPw)))) return;
     setTeachers(prev => prev.map(t => (t.id === pwEditTeacher.id ? { ...t, username: cleanUname } : t)));
     triggerToast(`បានប្តូរ Username & Password របស់ «${pwEditTeacher.name}» ដោយជោគជ័យ!`);
+    setQrTarget({ teacher: pwEditTeacher, auto: true });
     setPwEditTeacher(null);
     setPwEditUsername('');
     setPwEditValue('');
@@ -329,6 +339,7 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
     if (!(await withAccount(() => saveStaffAccount(newTeacher, newTeacherData.password.trim())))) return;
     setTeachers(prev => [newTeacher, ...prev]);
     setIsAddModalOpen(false);
+    setQrTarget({ teacher: newTeacher, auto: true });
     setNewTeacherData({
       name: '',
       englishName: '',
@@ -621,6 +632,16 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
                         </button>
                       )}
 
+                      {(isDeveloper || (!isCardDev && !teacher.isDirector)) && (!accountIds || accountIds.has(teacher.id)) && (
+                        <button
+                          onClick={() => setQrTarget({ teacher, auto: false })}
+                          className="w-full bg-white hover:bg-blue-50 active:scale-95 text-[#0B3673] font-bold py-1 px-1 sm:px-2.5 rounded-full shadow-xs text-[9px] sm:text-[11px] text-center border border-blue-200 transition flex items-center justify-center gap-1"
+                        >
+                          <QrCode className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                          <span>QR ចូលគណនី</span>
+                        </button>
+                      )}
+
                       {isCardDev ? (
                         <div className="w-full bg-violet-900 text-amber-300 font-bold py-1 px-1 sm:px-2 rounded-full text-[9px] sm:text-[10px] text-center border border-violet-700 shadow-2xs flex items-center justify-center gap-1">
                           <span>{isDeveloper ? '🛠️ Developer' : '🔒 ការពារ (Dev)'}</span>
@@ -897,6 +918,19 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
                         onChange={(e) => setEditFormData({ ...editFormData, englishName: e.target.value })}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition font-sans"
                         placeholder="e.g. Y SoTheany"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-700 text-xs font-bold mb-1 font-khmer">
+                        លេខកាតបុគ្គលិក / Staff ID
+                      </label>
+                      <input
+                        type="text"
+                        value={editFormData.staffCode}
+                        onChange={(e) => setEditFormData({ ...editFormData, staffCode: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition font-sans"
+                        placeholder="ឧ. T001 (ដាក់លើកាតគ្រូ)"
                       />
                     </div>
 
@@ -1321,6 +1355,15 @@ export default function TeacherListView({ onBack, embedded = false, isDeveloper 
             </div>
           </div>
         </div>
+      )}
+
+      {qrTarget && (
+        <StaffQrModal
+          key={qrTarget.teacher.id}
+          teacher={qrTarget.teacher}
+          auto={qrTarget.auto}
+          onClose={() => setQrTarget(null)}
+        />
       )}
     </div>
   );

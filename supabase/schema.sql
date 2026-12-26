@@ -380,10 +380,80 @@ begin
     update auth.users
       set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)), updated_at = now()
       where id = t.user_id;
+    delete from private.qr_logins where user_id = t.user_id; -- a new password also stops the old QR code
     if t.user_id <> auth.uid() then
       delete from auth.sessions where user_id = t.user_id; -- sign out devices using the old password
     end if;
   end if;
+end $$;
+
+-- ---------------------------------------------------------------- sign-in by QR code
+
+-- Only a fingerprint of each code is kept, so nobody can read a working code from the database.
+create table if not exists private.qr_logins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  code_hash bytea not null unique,
+  created_at timestamptz not null default now()
+);
+alter table private.qr_logins enable row level security;
+revoke all on private.qr_logins from public, anon, authenticated;
+
+-- Who may manage the code of p_app_id: the developer everyone's, the director a teacher's, all their own.
+create or replace function private.qr_target(p_app_id text) returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_role text := private.my_role();
+  t public.staff%rowtype;
+begin
+  if v_role is null then raise exception 'DENIED' using errcode = '42501'; end if;
+  select * into t from public.staff where app_id = p_app_id;
+  if not found then raise exception 'NO_ACCOUNT'; end if;
+  if t.user_id = auth.uid() or v_role = 'developer' or (v_role = 'director' and t.role = 'teacher') then
+    return t.user_id;
+  end if;
+  raise exception 'DENIED' using errcode = '42501';
+end $$;
+
+-- Stops the current code, and signs out the devices of its owner in case someone else used it.
+create or replace function public.cancel_staff_qr(p_app_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := private.qr_target(p_app_id);
+begin
+  delete from private.qr_logins where user_id = v_id;
+  if found and v_id <> auth.uid() then
+    delete from auth.sessions where user_id = v_id;
+  end if;
+end $$;
+
+create or replace function public.issue_staff_qr(p_app_id text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := private.qr_target(p_app_id);
+  v_code text := encode(extensions.gen_random_bytes(24), 'hex');
+begin
+  perform public.cancel_staff_qr(p_app_id);
+  insert into private.qr_logins (user_id, code_hash) values (v_id, extensions.digest(v_code, 'sha256'));
+  return v_code;
+end $$;
+
+-- Swaps a valid code for a one-time token that Supabase Auth turns into a normal session.
+create or replace function public.qr_sign_in(p_code text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid;
+  v_token text := encode(extensions.gen_random_bytes(28), 'hex');
+begin
+  if p_code is null or p_code !~ '^[0-9a-f]{48}$' then return null; end if;
+  select q.user_id into v_id
+    from private.qr_logins q join public.staff s on s.user_id = q.user_id
+    where q.code_hash = extensions.digest(p_code, 'sha256');
+  if v_id is null then return null; end if;
+  update auth.users set recovery_token = v_token, recovery_sent_at = now() where id = v_id;
+  delete from auth.one_time_tokens where user_id = v_id and token_type = 'recovery_token';
+  insert into auth.one_time_tokens (id, user_id, token_type, token_hash, relates_to, created_at, updated_at)
+    select gen_random_uuid(), u.id, 'recovery_token', v_token, u.email, now(), now() from auth.users u where u.id = v_id;
+  return v_token;
 end $$;
 
 create or replace function public.delete_staff_account(p_app_id text) returns void
@@ -409,14 +479,21 @@ revoke execute on function
   public.save_items(jsonb),
   public.my_staff(),
   public.save_staff_account(text, text, text, text),
-  public.delete_staff_account(text)
+  public.delete_staff_account(text),
+  public.issue_staff_qr(text),
+  public.cancel_staff_qr(text),
+  public.qr_sign_in(text)
 from public, anon;
 grant execute on function
   public.save_items(jsonb),
   public.my_staff(),
   public.save_staff_account(text, text, text, text),
-  public.delete_staff_account(text)
+  public.delete_staff_account(text),
+  public.issue_staff_qr(text),
+  public.cancel_staff_qr(text),
+  public.qr_sign_in(text)
 to authenticated;
+grant execute on function public.qr_sign_in(text) to anon; -- used before signing in
 
 -- ---------------------------------------------------------------- library files (PDF, Word, ...)
 

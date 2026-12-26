@@ -610,74 +610,80 @@
   animation: rsrQuoteFadeIn 0.35s ease-out both;
 }
 
-/* Official ID cards: real CR80 size (85.6 x 54mm). Units are mm/pt so screen, print and PDF match. */
-.rsr-idcard-sheet { background: #ffffff; }
+/* Official ID cards: upright, real CR80 size (54 x 85.6mm). Units are mm/pt so screen, print and PDF match. */
+.print-sheet.rsr-idcard-sheet { width: 297mm; background: #ffffff; }
 .rsr-idcard-page {
-  width: 210mm;
-  height: 297mm;
-  padding-top: 7mm;
+  width: 297mm;
+  height: 209.8mm;
   box-sizing: border-box;
   background: #ffffff;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3mm;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8mm 14mm;
+  break-after: page;
 }
+.rsr-idcard-page:last-child { break-after: auto; }
 .rsr-idcard-page + .rsr-idcard-page { border-top: 1px dashed #cbd5e1; }
 .rsr-idcard-pair {
   --card: #0b3673;
   --card-2: #1757ad;
-  --soft: #eef4fc;
-  position: relative;
+  --gold: #e3b341;
   display: flex;
-  width: 171.2mm;
-  height: 54mm;
+  width: 108mm;
+  height: 85.6mm;
   flex-shrink: 0;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 .rsr-idcard {
   position: relative;
-  width: 85.6mm;
-  height: 54mm;
+  width: 54mm;
+  height: 85.6mm;
   box-sizing: border-box;
   overflow: hidden;
   border: 0.25mm solid var(--card);
   border-radius: 3mm;
-  background: #ffffff;
+  background: linear-gradient(135deg, #eef4fc, #ffffff 45%);
   color: #0f172a;
   font-family: 'Khmer OS Siemreap', 'Siemreap', 'Battambang', sans-serif;
   text-align: left;
+  white-space: nowrap;
 }
 .rsr-idcard p, .rsr-idcard ol { margin: 0; padding: 0; }
 .rsr-idcard-head {
-  height: 13.5mm;
+  height: 17.6mm;
   box-sizing: border-box;
-  padding: 0 3mm;
+  padding: 0 1.5mm 0 2mm;
   display: flex;
   align-items: center;
-  gap: 2.5mm;
-  border-bottom: 0.8mm solid #e3b341;
+  gap: 1.8mm;
+  border-bottom: 0.5mm solid var(--gold);
   background-color: var(--card);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 1L21 11L11 21L1 11Z M11 6L16 11L11 16L6 11Z' fill='none' stroke='%23ffffff' stroke-opacity='.13'/%3E%3C/svg%3E"),
     linear-gradient(100deg, var(--card), var(--card-2));
 }
-.rsr-idcard img.rsr-idcard-logo { width: 10.5mm; height: 10.5mm; border-radius: 50%; background: #ffffff; flex-shrink: 0; }
-.rsr-idcard-school { flex: 1; text-align: center; white-space: nowrap; }
-.rsr-idcard-school-kh { font-size: 10.5pt; line-height: 1.75 !important; color: #ffffff; }
-.rsr-idcard-school-en { font: 700 5.9pt/1.3 'Times New Roman', Times, serif; letter-spacing: 0.05em; color: #ffd97a; }
-.rsr-idcard-body { display: flex; gap: 3mm; padding: 1.5mm 3mm 0; }
+.rsr-idcard img.rsr-idcard-logo { width: 13.2mm; height: 13.2mm; border-radius: 50%; background: #ffffff; flex-shrink: 0; }
+.rsr-idcard-school { flex: 1; }
+.rsr-idcard-school-kh { line-height: 1.8 !important; color: #ffffff; }
+.rsr-idcard-school-en { font: 700 5.4pt/1.3 'Times New Roman', Times, serif; color: #ffd97a; }
+.rsr-idcard-school-place { font-size: 5.8pt; line-height: 1.8 !important; color: #ffffff; }
+.rsr-idcard-code { position: absolute; left: 3.2mm; top: 19.4mm; font: 900 10pt/1.3 'Arial Black', Arial, sans-serif; color: var(--card); }
+.rsr-idcard-info { position: absolute; left: 3.2mm; top: 26mm; width: 25mm; font-size: 6.4pt; line-height: 1.85; }
+.rsr-idcard-label { color: #64748b; }
+.rsr-idcard-role { white-space: normal; }
 .rsr-idcard-photo {
-  position: relative;
-  width: 21mm;
-  height: 31.5mm;
-  margin-top: 0.4mm;
-  flex-shrink: 0;
+  position: absolute;
+  left: 29.3mm;
+  top: 20.3mm;
+  width: 21.6mm;
+  height: 25.6mm;
   box-sizing: border-box;
-  border: 0.5mm solid #e3b341;
-  border-radius: 1.2mm;
-  background: var(--soft) center / cover no-repeat;
+  border: 0.45mm solid var(--card);
+  border-radius: 4.2mm;
+  background: #eef4fc 50% 20% / cover no-repeat;
 }
 .rsr-idcard-nophoto {
   position: absolute;
@@ -690,51 +696,44 @@
   font-size: 6pt;
   color: #64748b;
 }
-.rsr-idcard-info { flex: 1; min-width: 0; white-space: nowrap; }
-.rsr-idcard-title { font-size: 7pt; margin-bottom: 0.7mm !important; line-height: 1.7 !important; color: var(--card); }
-.rsr-idcard-name { line-height: 1.75 !important; color: #0f172a; }
-.rsr-idcard-latin { min-height: 3.6mm; margin-bottom: 0.6mm !important; font: 700 7.5pt/1.3 'Times New Roman', Times, serif; letter-spacing: 0.03em; text-transform: uppercase; color: #475569; }
-.rsr-idcard-field { display: flex; font-size: 7pt; line-height: 1.75; }
-.rsr-idcard-label { width: 14.5mm; flex-shrink: 0; color: #64748b; }
-.rsr-idcard-value { font-weight: 700; color: #0f172a; white-space: normal; }
+.rsr-idcard-id { position: absolute; left: 3.2mm; top: 41.4mm; font: 900 8pt/1.4 Arial, sans-serif; color: var(--card); }
+.rsr-idcard-name { position: absolute; left: 3.2mm; top: 45.6mm; font-weight: 700; line-height: 1.7; color: var(--card); }
+.rsr-idcard-latin { position: absolute; left: 3.2mm; top: 52.4mm; font: 700 8.5pt/1.3 Arial, sans-serif; text-transform: uppercase; color: var(--card); }
+.rsr-idcard img.rsr-idcard-qr { position: absolute; left: 3.4mm; top: 57.4mm; width: 15.6mm; height: 15.6mm; }
+.rsr-idcard-exp { position: absolute; left: 3.2mm; top: 73.6mm; font: 400 6.2pt/1.4 Arial, sans-serif; }
+.rsr-idcard-sign { position: absolute; left: 21mm; right: 1.5mm; top: 57mm; height: 19.6mm; text-align: center; color: #14284b; }
+.rsr-idcard-date { font-size: 5.8pt; line-height: 1.7; }
+.rsr-idcard-sign-role { font-size: 6.6pt; line-height: 1.7 !important; }
+.rsr-idcard-sign-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: 7pt; line-height: 1.8 !important; }
 .rsr-idcard-foot {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 4.8mm;
-  padding: 0 3mm;
+  height: 7.4mm;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 2.4mm;
+  border-top: 0.4mm solid var(--gold);
   background: var(--card);
   color: #ffffff;
-  font-size: 6.5pt;
-  line-height: 1.5;
+  font: 900 12pt/1 Arial, sans-serif;
+  letter-spacing: 0.03em;
 }
-.rsr-idcard-foot-center { justify-content: center; }
-.rsr-idcard-foot-en { font-family: 'Times New Roman', Times, serif; font-weight: 700; font-size: 6.2pt; letter-spacing: 0.08em; color: #ffd97a; }
-.rsr-idcard-strip { height: 3mm; background: var(--card); border-bottom: 0.8mm solid #e3b341; }
-.rsr-idcard img.rsr-idcard-watermark { position: absolute; left: 27.8mm; top: 10mm; width: 30mm; height: 30mm; opacity: 0.06; }
-.rsr-idcard-back-body { position: relative; padding: 0.8mm 4mm 0; }
-.rsr-idcard-back-title { text-align: center; font-size: 8pt; line-height: 1.75 !important; color: var(--card); }
-.rsr-idcard-rules { list-style: none; font-size: 6.6pt; line-height: 1.75; }
-.rsr-idcard-rules li { display: flex; gap: 1.2mm; }
-.rsr-idcard-back-cols { display: flex; gap: 3mm; margin-top: 1.4mm; padding-top: 1mm; border-top: 0.2mm solid #cbd5e1; font-size: 6.2pt; line-height: 1.7; }
-.rsr-idcard-return { flex: 1; }
-.rsr-idcard-sign { width: 28mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; height: 19.5mm; }
-.rsr-idcard-sign-name { font-size: 7pt; line-height: 1.7 !important; color: var(--card); }
+.rsr-idcard-book { width: 5mm; height: 5mm; }
+.rsr-idcard-foot-back { font: 700 5.8pt/1 'Times New Roman', Times, serif; color: #ffd97a; }
+.rsr-idcard-strip { height: 4mm; box-sizing: border-box; background: var(--card); border-bottom: 0.5mm solid var(--gold); }
+.rsr-idcard img.rsr-idcard-watermark { position: absolute; left: 9.8mm; top: 24mm; width: 34mm; height: 34mm; opacity: 0.07; }
+.rsr-idcard-back-body { position: relative; padding: 2mm 3.4mm 0; white-space: normal; }
+.rsr-idcard-back-title { text-align: center; font-size: 8pt; line-height: 1.8 !important; color: var(--card); }
+.rsr-idcard-rules { list-style: none; margin-top: 1mm !important; font-size: 6.6pt; line-height: 1.8; }
+.rsr-idcard-rules li { display: flex; gap: 1.2mm; margin-bottom: 0.6mm; }
+.rsr-idcard-return { margin-top: 1.6mm; padding-top: 1.4mm; border-top: 0.2mm solid #cbd5e1; font-size: 6.4pt; line-height: 1.8; }
 
 @media print {
-  .rsr-idcard-page {
-    width: 100%;
-    height: 283mm;
-    padding-top: 0;
-    border: 0 !important;
-    break-after: page;
-    page-break-after: always;
-  }
-  .rsr-idcard-page:last-child { break-after: auto; page-break-after: auto; }
+  .rsr-idcard-page { border: 0 !important; }
 }
 
 /* Filled cells stay on one line (see src/utils/fitTables.js) */

@@ -5,10 +5,10 @@ import LoginForm from './components/LoginForm';
 import AppShell from './components/app/AppShell';
 import ErrorBoundary from './components/app/ErrorBoundary';
 import { 
-  ScanQrModal, 
   ForgotPasswordModal, 
   SupportModal 
 } from './components/Modals';
+import QrScanModal from './components/QrScanModal';
 import InstallPrompt from './components/InstallPrompt';
 import { getStoredTeachers, subscribeToSchoolData } from './data/schoolData';
 import { signOut, onSessionEnded, hasUnsentChanges } from './services/cloudSession';
@@ -237,9 +237,13 @@ export default function App() {
       </footer>
 
       {/* Interactive Modals */}
-      <ScanQrModal 
-        isOpen={isScanQrOpen} 
-        onClose={() => setIsScanQrOpen(false)} 
+      <QrScanModal
+        isOpen={isScanQrOpen}
+        onClose={() => setIsScanQrOpen(false)}
+        onLoginSuccess={user => {
+          setIsScanQrOpen(false);
+          handleLoginSuccess(user);
+        }}
       />
       <ForgotPasswordModal 
         isOpen={isForgotPassOpen} 

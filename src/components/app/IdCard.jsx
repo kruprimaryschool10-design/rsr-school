@@ -1,10 +1,11 @@
-import React from 'react';
-import { Camera } from 'lucide-react';
-import { toKhmerNum } from '../../data/schoolData';
+import React, { useMemo } from 'react';
+import { BookOpen, Camera } from 'lucide-react';
+import { KHMER_MONTHS, toKhmerNum } from '../../data/schoolData';
+import { qrImage } from '../../utils/qrCode';
 
 /**
- * Official school ID card, real CR80 size (85.6 × 54 mm), front and back side by side so the pair can be
- * printed on one side of the paper, cut, folded in the middle and laminated.
+ * Official school ID card after the school's sample: upright, real CR80 size (54 × 85.6 mm), front and
+ * back side by side so the pair can be printed on one side of the paper, cut, folded and laminated.
  * All sizes are in mm/pt (see `.rsr-idcard` in index.css), so screen, print and PDF match.
  */
 
@@ -20,17 +21,34 @@ const STAFF_RULES = [
   'ត្រូវប្រគល់កាតជូនសាលាវិញ ពេលឈប់បម្រើការងារ។'
 ];
 
-function formatDob(value) {
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  return iso ? toKhmerNum(`${iso[3]}/${iso[2]}/${iso[1]}`) : toKhmerNum(value || '');
+const isoParts = value => /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+
+function dayMonthYear(value, separator) {
+  const iso = isoParts(value);
+  return iso ? [iso[3], iso[2], iso[1]].join(separator) : String(value || '');
 }
+
+function khmerDate(value) {
+  const iso = isoParts(value);
+  return iso ? `ថ្ងៃទី${toKhmerNum(iso[3])} ខែ${KHMER_MONTHS[Number(iso[2]) - 1]} ឆ្នាំ${toKhmerNum(iso[1])}` : '';
+}
+
+/** The word in the bottom band: the director and office staff are not teachers. */
+function bandWord(isStaff, person) {
+  if (!isStaff) return 'STUDENT';
+  if (person.isDirector) return 'DIRECTOR';
+  return /គ្រូ/.test(person.classRole || 'គ្រូ') ? 'TEACHER' : 'STAFF';
+}
+
+/** Font size that keeps a line on its row: the full size up to `fits` characters, then smaller. */
+const shrink = (text, size, fits) => `${Math.min(size, (size * fits) / Math.max(1, String(text || '').length)).toFixed(2)}pt`;
 
 function Field({ label, value }) {
   return (
-    <div className="rsr-idcard-field">
-      <span className="rsr-idcard-label">{label}</span>
-      <span className="rsr-idcard-value">{value || '....................'}</span>
-    </div>
+    <p className="rsr-idcard-field">
+      <span className="rsr-idcard-label">{label}៖ </span>
+      <b>{value || '..............'}</b>
+    </p>
   );
 }
 
@@ -62,10 +80,19 @@ function Photo({ photo, name, onPick }) {
   );
 }
 
-export default function IdCard({ kind, person, className, settings, directorName, onPickPhoto }) {
+export default function IdCard({ kind, person, className, settings, directorName, issueDate, expiryDate, onPickPhoto }) {
   const isStaff = kind === 'staff';
   const rules = isStaff ? STAFF_RULES : STUDENT_RULES;
-  const nameSize = String(person.name || '').length > 17 ? '8.5pt' : '10.5pt';
+  const code = (isStaff ? person.staffCode : person.studentCode) || '';
+  const word = bandWord(isStaff, person);
+  const expiry = dayMonthYear(expiryDate, '-');
+  const province = /ខេត្ត\s*(\S+)/.exec(settings.location || '')?.[1] || '';
+
+  // Only what is already printed on the card: a scan must not reveal anything more.
+  const qr = useMemo(() => {
+    const lines = [settings.schoolCode, `${word} ID: ${code || '-'}`, person.englishName || person.name, `EXP: ${expiry}`];
+    return qrImage(lines.join('\n')) || qrImage(lines.slice(0, 2).join('\n'));
+  }, [settings.schoolCode, word, code, person.englishName, person.name, expiry]);
 
   return (
     <div className="rsr-idcard-pair">
@@ -74,45 +101,54 @@ export default function IdCard({ kind, person, className, settings, directorName
         <div className="rsr-idcard-head">
           <img src="./logo.png" alt="RSR" className="rsr-idcard-logo" />
           <div className="rsr-idcard-school">
-            <p className="font-m1 rsr-idcard-school-kh">{settings.schoolNameKh}</p>
-            <p className="rsr-idcard-school-en">{settings.schoolNameEn}</p>
+            <p className="font-m1 rsr-idcard-school-kh" style={{ fontSize: shrink(settings.schoolNameKh, 6.7, 22) }}>{settings.schoolNameKh}</p>
+            <p className="rsr-idcard-school-en" style={{ fontSize: shrink(settings.schoolNameEn, 5.4, 30) }}>{settings.schoolNameEn}</p>
+            {province && <p className="font-m1 rsr-idcard-school-place">ខេត្ត{province}</p>}
           </div>
         </div>
 
-        <div className="rsr-idcard-body">
-          <Photo photo={person.photo} name={person.name} onPick={onPickPhoto} />
-          <div className="rsr-idcard-info">
-            <p className="font-m1 rsr-idcard-title">{isStaff ? 'កាតសម្គាល់ខ្លួនបុគ្គលិក' : 'កាតសម្គាល់ខ្លួនសិស្ស'}</p>
-            <p className="font-m1 rsr-idcard-name" style={{ fontSize: nameSize }}>{person.name}</p>
-            <p className="rsr-idcard-latin">{person.englishName || ''}</p>
-            {isStaff ? (
-              <>
-                <Field label="តួនាទី" value={person.classRole || 'គ្រូបង្រៀន'} />
-                <Field label="មុខវិជ្ជា" value={person.subject} />
-              </>
-            ) : (
-              <>
-                <Field label="ភេទ" value={person.gender} />
-                <Field label="ថ្ងៃកំណើត" value={formatDob(person.dob)} />
-                <Field label="ថ្នាក់" value={className} />
-                <Field label="អត្តលេខ" value={person.studentCode} />
-              </>
-            )}
-          </div>
+        <p className="rsr-idcard-code" style={{ fontSize: shrink(settings.schoolCode, 10, 10) }}>{settings.schoolCode}</p>
+        <div className="rsr-idcard-info">
+          {isStaff ? (
+            <>
+              <p className="rsr-idcard-label">តួនាទី៖</p>
+              <p className="rsr-idcard-role"><b>{person.classRole || 'គ្រូបង្រៀន'}</b></p>
+            </>
+          ) : (
+            <>
+              <Field label="ថ្នាក់" value={String(className || '').replace(/^ថ្នាក់(ទី)?\s*/, '')} />
+              <Field label="ភេទ" value={person.gender} />
+              <Field label="ឆ្នាំសិក្សា" value={settings.academicYear} />
+            </>
+          )}
+        </div>
+        <Photo photo={person.photo} name={person.name} onPick={onPickPhoto} />
+
+        <p className="rsr-idcard-id" style={{ fontSize: shrink(`ID: ${code}`, 8, 13) }}>ID: {code || '.................'}</p>
+        <p className="rsr-idcard-name" style={{ fontSize: shrink(person.name, 11.5, 22) }}>{person.name}</p>
+        <p className="rsr-idcard-latin" style={{ fontSize: shrink(person.englishName, 8.5, 22) }}>{person.englishName || ''}</p>
+
+        {qr && <img src={qr} alt="QR" className="rsr-idcard-qr" />}
+        <p className="rsr-idcard-exp">EXP: {expiry}</p>
+
+        <div className="rsr-idcard-sign">
+          <p className="rsr-idcard-date">{province} {khmerDate(issueDate)}</p>
+          <p className="font-m1 rsr-idcard-sign-role">នាយកសាលា</p>
+          <p className="font-m1 rsr-idcard-sign-name">{directorName}</p>
         </div>
 
         <div className="rsr-idcard-foot">
-          <span className="rsr-idcard-foot-en">{isStaff ? 'STAFF ID CARD' : 'STUDENT ID CARD'}</span>
-          <span>ឆ្នាំសិក្សា {settings.academicYear}</span>
+          <BookOpen className="rsr-idcard-book" strokeWidth={1.6} />
+          <span>{word}</span>
         </div>
       </section>
 
       {/* BACK */}
-      <section className="rsr-idcard rsr-idcard-back">
+      <section className="rsr-idcard">
         <div className="rsr-idcard-strip" />
         <img src="./logo.png" alt="" className="rsr-idcard-watermark" />
         <div className="rsr-idcard-back-body">
-          <p className="font-m1 rsr-idcard-back-title">សេចក្តីណែនាំ</p>
+          <p className="font-m1 rsr-idcard-back-title">{isStaff ? 'កាតសម្គាល់ខ្លួនបុគ្គលិក' : 'កាតសម្គាល់ខ្លួនសិស្ស'}</p>
           <ol className="rsr-idcard-rules">
             {rules.map((rule, i) => (
               <li key={rule}>
@@ -121,21 +157,16 @@ export default function IdCard({ kind, person, className, settings, directorName
               </li>
             ))}
           </ol>
-          <div className="rsr-idcard-back-cols">
-            <div className="rsr-idcard-return">
-              <p><b>បើរើសបាន សូមប្រគល់មក៖</b></p>
-              <p>{settings.location}</p>
-              {settings.phone && <p>ទូរសព្ទសាលា៖ {settings.phone}</p>}
-              {!isStaff && person.parentPhone && <p>អាណាព្យាបាល៖ {person.parentPhone}</p>}
-            </div>
-            <div className="rsr-idcard-sign">
-              <p>នាយកសាលា</p>
-              <p className="font-m1 rsr-idcard-sign-name">{directorName}</p>
-            </div>
+          <div className="rsr-idcard-return">
+            {!isStaff && person.dob && <p>ថ្ងៃកំណើតសិស្ស៖ <b>{toKhmerNum(dayMonthYear(person.dob, '/'))}</b></p>}
+            {!isStaff && person.parentPhone && <p>អាណាព្យាបាល៖ <b>{person.parentPhone}</b></p>}
+            <p><b>បើរើសបាន សូមប្រគល់មក៖</b></p>
+            <p>{settings.location}</p>
+            {settings.phone && <p>ទូរសព្ទសាលា៖ <b>{settings.phone}</b></p>}
           </div>
         </div>
-        <div className="rsr-idcard-foot rsr-idcard-foot-center">
-          <span className="rsr-idcard-foot-en">{settings.schoolNameEn}</span>
+        <div className="rsr-idcard-foot rsr-idcard-foot-back">
+          <span>{settings.schoolNameEn}</span>
         </div>
       </section>
     </div>

@@ -144,8 +144,8 @@ export default function LoginForm({
           </button>
         </form>
 
-        {/* Desktop-only: Divider with "ឬ" & Scan QR Button (as shown in desktop mockup) */}
-        <div className="hidden lg:block">
+        {/* Divider with "ឬ" & Scan QR Button */}
+        <div>
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-slate-200" />
@@ -161,7 +161,7 @@ export default function LoginForm({
             className="w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-xs hover:border-slate-300"
           >
             <Camera className="w-4 h-4 text-slate-600" />
-            <span>ស្កេន QR</span>
+            <span>ស្កេន QR ចូលគណនី</span>
           </button>
         </div>
       </div>

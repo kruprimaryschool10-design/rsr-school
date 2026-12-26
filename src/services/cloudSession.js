@@ -100,13 +100,35 @@ export async function signIn(username, password) {
     if (error.status === 429) fail('អ្នកបានព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។');
     fail(NO_INTERNET);
   }
+  return enterApp(data.user);
+}
 
+const QR_PREFIX = 'RSR-LOGIN:';
+
+/** Signs in with the text of a staff QR code. The code is swapped for a one-time sign-in token. */
+export async function signInWithQr(text) {
+  if (!isCloudConfigured) fail('វេបសាយនេះមិនទាន់បានភ្ជាប់ Database នៅឡើយទេ។ សូមទាក់ទងអ្នកគ្រប់គ្រងប្រព័ន្ធ។');
+  const code = String(text || '').trim();
+  if (!code.startsWith(QR_PREFIX)) fail('នេះមិនមែនជា QR ចូលគណនីទេ។ សូមប្រើ QR ចូលគណនីដែលសាលាបានផ្តល់ឱ្យ។');
+  const { data: tokenHash, error } = await supabase.rpc('qr_sign_in', { p_code: code.slice(QR_PREFIX.length) });
+  if (error) fail(NO_INTERNET);
+  if (!tokenHash) fail('QR នេះប្រើមិនបានទៀតទេ។ សូមសុំ QR ថ្មីពីនាយកសាលា ឬចូលដោយលេខសម្ងាត់។');
+  const { data, error: signInError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+  if (signInError || !data?.user) {
+    if (signInError?.status === 429) fail('អ្នកបានព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។');
+    fail('មិនអាចចូលដោយ QR បានទេ។ សូមស្កេនម្តងទៀត ឬចូលដោយលេខសម្ងាត់។');
+  }
+  return enterApp(data.user);
+}
+
+/** Opens the school data for a person who has just signed in. */
+async function enterApp(user) {
   try {
     const staff = await fetchStaff();
     if (!staff) fail('គណនីនេះមិនមានសិទ្ធិប្រើប្រព័ន្ធទេ។ សូមទាក់ទងនាយកសាលា។');
     const owner = await getMeta('userId');
-    if (owner && owner !== data.user.id) await clearStorage(); // another person used this device
-    await setMeta('userId', data.user.id);
+    if (owner && owner !== user.id) await clearStorage(); // another person used this device
+    await setMeta('userId', user.id);
     await setMeta('staff', staff);
     const first = await startEngine(staff.role);
     if (first.status !== 'ok') fail(NO_INTERNET);
@@ -184,6 +206,7 @@ const ACCOUNT_ERRORS = {
   WEAK_PASSWORD: 'លេខសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ។',
   USERNAME_TAKEN: 'Username នេះមានគេប្រើរួចហើយ។',
   PASSWORD_REQUIRED: 'បុគ្គលិកនេះមិនទាន់មានគណនីចូលទេ។ សូមដាក់លេខសម្ងាត់។',
+  NO_ACCOUNT: 'បុគ្គលិកនេះមិនទាន់មានគណនីចូលទេ។ សូមដាក់លេខសម្ងាត់ជាមុនសិន។',
   OWN_ROLE: 'អ្នកមិនអាចប្តូរតួនាទីរបស់ខ្លួនឯងបានទេ។',
   OWN_ACCOUNT: 'អ្នកមិនអាចលុបគណនីរបស់ខ្លួនឯងបានទេ។'
 };
@@ -204,6 +227,18 @@ export async function saveStaffAccount(teacher, password) {
     p_role: accountRole(teacher),
     p_password: password || null
   });
+  if (error) throw accountError(error);
+}
+
+/** Makes a new sign-in QR for a staff member and returns its text. Any earlier QR stops working. */
+export async function issueStaffQr(appId) {
+  const { data, error } = await supabase.rpc('issue_staff_qr', { p_app_id: appId });
+  if (error) throw accountError(error);
+  return QR_PREFIX + data;
+}
+
+export async function cancelStaffQr(appId) {
+  const { error } = await supabase.rpc('cancel_staff_qr', { p_app_id: appId });
   if (error) throw accountError(error);
 }
 

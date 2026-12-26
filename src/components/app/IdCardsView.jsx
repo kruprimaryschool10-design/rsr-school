@@ -1,12 +1,25 @@
 import React, { useRef, useState } from 'react';
 import { Printer, FileDown, ImageDown, Loader2, CreditCard, Users, UserCog, CheckCircle2 } from 'lucide-react';
-import { updateClassRecord, getDirectorInfo, toKhmerNum } from '../../data/schoolData';
+import { updateClassRecord, getDirectorInfo, saveSchoolSettings, toKhmerNum } from '../../data/schoolData';
 import { resizeImageTo4x6 } from '../../utils/imageUtils';
 import { printDocument, downloadPagesAsPDF, downloadElementAsPNG } from '../../utils/exportDoc';
 import A4SheetFrame from './A4SheetFrame';
 import IdCard from './IdCard';
 
-const CARDS_PER_PAGE = 5;
+const CARDS_PER_PAGE = 4;
+
+/** Cards last until 31 October after the school year ends, unless the school picks another date. */
+function defaultExpiry(academicYear) {
+  const years = String(academicYear || '')
+    .replace(/[០-៩]/g, d => '០១២៣៤៥៦៧៨៩'.indexOf(d))
+    .match(/\d{4}/g);
+  return `${years ? years[years.length - 1] : new Date().getFullYear() + 1}-10-31`;
+}
+
+function todayIso() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
 
 export default function IdCardsView({ classes, teachers, settings, isDirector }) {
   const [cardType, setCardType] = useState(isDirector ? 'teachers' : 'students');
@@ -21,7 +34,9 @@ export default function IdCardsView({ classes, teachers, settings, isDirector })
   const currentClass = classes.find(c => c.id === selectedClassId) || classes[0] || null;
   const students = currentClass?.studentsList || [];
   const missingPhotoCount = students.filter(st => !st.photo).length;
-  const missingCodeCount = students.filter(st => !st.studentCode).length;
+  const missingCodeCount = isStaff ? teachers.filter(t => !t.staffCode).length : students.filter(st => !st.studentCode).length;
+  const issueDate = settings.cardIssueDate || todayIso();
+  const expiryDate = settings.cardExpiryDate || defaultExpiry(settings.academicYear);
   const isLocked = currentClass?.status === 'locked' && !isDirector;
 
   const group = isStaff
@@ -57,8 +72,8 @@ export default function IdCardsView({ classes, teachers, settings, isDirector })
     if (busy || !sheet) return;
     setBusy(kind);
     try {
-      if (kind === 'print') await printDocument(sheet, { title: filename });
-      else if (kind === 'pdf') await downloadPagesAsPDF(filename, sheet.querySelectorAll('.rsr-idcard-page'));
+      if (kind === 'print') await printDocument(sheet, { orientation: 'landscape', title: filename, fullPage: true });
+      else if (kind === 'pdf') await downloadPagesAsPDF(filename, sheet.querySelectorAll('.rsr-idcard-page'), { orientation: 'landscape' });
       else await downloadElementAsPNG(filename, sheet.querySelector('.rsr-idcard-pair'));
     } catch (err) {
       console.error(`ID card ${kind} failed:`, err);
@@ -170,12 +185,35 @@ export default function IdCardsView({ classes, teachers, settings, isDirector })
           )}
         </div>
 
+        {isDirector && people.length > 0 && (
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {[
+              { key: 'cardIssueDate', label: 'ថ្ងៃចេញកាត', value: issueDate },
+              { key: 'cardExpiryDate', label: 'ថ្ងៃផុតកំណត់', value: expiryDate }
+            ].map(({ key, label, value }) => (
+              <label key={key} className="inline-flex items-center gap-2 text-xs font-bold text-slate-600">
+                <span>{label}</span>
+                <input
+                  type="date"
+                  value={value}
+                  onChange={e => saveSchoolSettings({ ...settings, [key]: e.target.value })}
+                  className={selectClass}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+
         {people.length > 0 && (
           <p className="text-[11px] leading-relaxed text-slate-500">
-            ទំហំកាតពិត ៨៥.៦ × ៥៤ មម។ ពេលបោះពុម្ព សូមជ្រើស Scale 100% កាត់តាមគែម បត់ត្រង់កណ្តាល រួចអ៊ុតប្លាស្ទិក។
+            ទំហំកាតពិត ៥៤ × ៨៥.៦ មម។ ពេលបោះពុម្ព សូមជ្រើស A4 ផ្តេក (Landscape) និង Scale 100% កាត់តាមគែម បត់ត្រង់កណ្តាល រួចអ៊ុតប្លាស្ទិក។
             {!isStaff && !isLocked && ' ចុចលើរូបក្នុងកាត ដើម្បីដាក់ ឬប្តូររូបសិស្ស។'}
-            {!isStaff && missingCodeCount > 0 && (
-              <span className="text-amber-700 font-bold"> សិស្ស {toKhmerNum(missingCodeCount)} នាក់មិនទាន់មានអត្តលេខ។</span>
+            {missingCodeCount > 0 && (
+              <span className="text-amber-700 font-bold">
+                {isStaff
+                  ? ` បុគ្គលិក ${toKhmerNum(missingCodeCount)} នាក់មិនទាន់មានលេខកាត (បំពេញក្នុង «គ្រូបង្រៀន»)។`
+                  : ` សិស្ស ${toKhmerNum(missingCodeCount)} នាក់មិនទាន់មានអត្តលេខ។`}
+              </span>
             )}
           </p>
         )}
@@ -195,7 +233,7 @@ export default function IdCardsView({ classes, teachers, settings, isDirector })
           </p>
         </div>
       ) : (
-        <A4SheetFrame showToolbar={false} title="កាតសម្គាល់ខ្លួន" filename={filename}>
+        <A4SheetFrame showToolbar={false} orientation="landscape" title="កាតសម្គាល់ខ្លួន" filename={filename}>
           <div ref={sheetRef} className="print-sheet rsr-idcard-sheet">
             {pages.map(page => (
               <div key={page[0].id} className="rsr-idcard-page">
@@ -207,6 +245,8 @@ export default function IdCardsView({ classes, teachers, settings, isDirector })
                     className={currentClass?.name}
                     settings={settings}
                     directorName={directorName}
+                    issueDate={issueDate}
+                    expiryDate={expiryDate}
                     onPickPhoto={isStaff || isLocked ? null : file => handleStudentPhoto(p, file)}
                   />
                 ))}
