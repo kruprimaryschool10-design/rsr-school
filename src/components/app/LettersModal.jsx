@@ -4,35 +4,36 @@ import { FileDown, ImageDown, Loader2, Mail, Printer, X } from 'lucide-react';
 import { printDocument, downloadPagesAsPDF, downloadElementAsPNG } from '../../utils/exportDoc';
 import { toKhmerNum } from '../../data/schoolData';
 import A4SheetFrame from './A4SheetFrame';
-import GuardianLetter from './GuardianLetter';
 
-/** Preview, print and download the guardian letters of one class, day and shift. */
-export default function GuardianLettersModal({ letters, initialStudentId = null, onClose, ...sheet }) {
-  const [studentId, setStudentId] = useState(initialStudentId || (letters.length === 1 ? letters[0].student.id : 'all'));
+/**
+ * Preview, print and download official A4 letters, one page each.
+ * letters: [{ id, name, filename, sheet }], where `sheet` is an element whose root has the class `rsr-letter`.
+ */
+export default function LettersModal({ title, letters, initialId = null, batchName = 'RSR_Letters', onClose }) {
+  const [pickedId, setPickedId] = useState(initialId || 'all');
   const [busy, setBusy] = useState(null); // 'print' | 'pdf' | 'png' | null
   const [error, setError] = useState('');
   const listRef = useRef(null);
 
-  const picked = letters.filter(l => l.student.id === studentId);
+  const picked = letters.filter(l => l.id === pickedId);
   const shown = picked.length ? picked : letters;
-  const fileOf = l => `RSR_Letter_${l.student.name}_${sheet.dateISO}`;
-  const filename = shown.length === 1 ? fileOf(shown[0]) : `RSR_Letters_${sheet.cls?.name || 'Class'}_${sheet.dateISO}`;
+  const filename = shown.length === 1 ? shown[0].filename : batchName;
 
   const run = async kind => {
     if (busy) return;
     setBusy(kind);
     setError('');
     try {
-      const pages = Array.from(listRef.current.querySelectorAll('.guardian-letter'));
+      const pages = Array.from(listRef.current.querySelectorAll('.rsr-letter'));
       if (kind === 'print') {
         await printDocument(pages.length === 1 ? pages[0] : listRef.current, { title: filename });
       } else if (kind === 'pdf') {
         await downloadPagesAsPDF(filename, pages);
       } else {
-        for (let i = 0; i < pages.length; i += 1) await downloadElementAsPNG(fileOf(shown[i]), pages[i], 3);
+        for (let i = 0; i < pages.length; i += 1) await downloadElementAsPNG(shown[i].filename, pages[i], 3);
       }
     } catch (err) {
-      console.error(`Guardian letter ${kind} failed:`, err);
+      console.error(`Letter ${kind} failed:`, err);
       setError(err?.message || 'មិនអាចបោះពុម្ព ឬទាញយកលិខិតបានទេ');
     } finally {
       setBusy(null);
@@ -50,14 +51,17 @@ export default function GuardianLettersModal({ letters, initialStudentId = null,
     }`;
 
   return createPortal(
-    <div className="print-hide fixed inset-0 z-[1100] flex items-center justify-center sm:p-4 bg-slate-900/70" role="dialog" aria-modal="true">
+    <div className="print-hide fixed inset-0 z-[1250] flex items-center justify-center sm:p-4 bg-slate-900/70" role="dialog" aria-modal="true">
       <div className="absolute inset-0" onClick={onClose} />
       <div className="relative bg-[#eef2f7] sm:rounded-3xl max-w-4xl w-full h-full sm:h-auto sm:max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
         <div className="bg-white border-b border-slate-200 p-3 sm:px-5 space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-[#053463] text-sm sm:text-base inline-flex items-center gap-2">
               <Mail className="w-4 h-4 shrink-0" />
-              <span>លិខិតជូនអាណាព្យាបាល ({toKhmerNum(letters.length)})</span>
+              <span>
+                {title}
+                {letters.length > 1 ? ` (${toKhmerNum(letters.length)})` : ''}
+              </span>
             </h3>
             <button type="button" onClick={onClose} aria-label="បិទ" className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
               <X className="w-4 h-4" />
@@ -65,12 +69,12 @@ export default function GuardianLettersModal({ letters, initialStudentId = null,
           </div>
           {letters.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto pb-1">
-              <button type="button" onClick={() => setStudentId('all')} className={chip(!picked.length)}>
+              <button type="button" onClick={() => setPickedId('all')} className={chip(!picked.length)}>
                 ទាំងអស់
               </button>
               {letters.map(l => (
-                <button key={l.student.id} type="button" onClick={() => setStudentId(l.student.id)} className={chip(l.student.id === studentId)}>
-                  {l.student.name}
+                <button key={l.id} type="button" onClick={() => setPickedId(l.id)} className={chip(l.id === pickedId)}>
+                  {l.name}
                 </button>
               ))}
             </div>
@@ -98,9 +102,9 @@ export default function GuardianLettersModal({ letters, initialStudentId = null,
         <div className="flex-1 overflow-y-auto sm:p-4">
           <div ref={listRef} className="space-y-4 print:space-y-0">
             {shown.map((l, i) => (
-              <div key={l.student.id} className={i < shown.length - 1 ? 'print:break-after-page' : ''}>
-                <A4SheetFrame title={`លិខិតជូនអាណាព្យាបាល — ${l.student.name}`} filename={fileOf(l)} showDeskBg={false}>
-                  <GuardianLetter letter={l} {...sheet} />
+              <div key={l.id} className={i < shown.length - 1 ? 'print:break-after-page' : ''}>
+                <A4SheetFrame title={`${title} — ${l.name}`} filename={l.filename} showDeskBg={false}>
+                  {l.sheet}
                 </A4SheetFrame>
               </div>
             ))}

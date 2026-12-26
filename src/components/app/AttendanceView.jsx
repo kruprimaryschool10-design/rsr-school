@@ -81,7 +81,9 @@ import SheetFooter from './SheetFooter';
 import SignatureDate from './SignatureDate';
 import A4SheetFrame from './A4SheetFrame';
 import OfficialAttendanceSheet from './OfficialAttendanceSheet';
-import GuardianLettersModal from './GuardianLettersModal';
+import LettersModal from './LettersModal';
+import GuardianLetter from './GuardianLetter';
+import StaffLeaveLetter, { leaveShiftLabel } from './StaffLeaveLetter';
 
 function getNowTimeHHMM() {
   const now = new Date();
@@ -383,6 +385,7 @@ export default function AttendanceView({
   const [geoNoticeNote, setGeoNoticeNote] = useState('');
   const [selfReceipt, setSelfReceipt] = useState(null); // { type: 'in'|'out'|'permission', time, checkInTime, duration, distance, note }
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [leaveLetter, setLeaveLetter] = useState(null); // the leave request shown as an official letter
   const [leaveFilter, setLeaveFilter] = useState('all'); // 'all' | 'pending' | 'approved' | 'rejected'
   const [leaveReviewNotes, setLeaveReviewNotes] = useState({});
   const [leaveForm, setLeaveForm] = useState(() => ({
@@ -552,25 +555,34 @@ export default function AttendanceView({
     setIsDirty(false);
   }, [currentClass?.id, shiftStorageKey, dateISO, sheetVersion]);
 
-  // Letters to guardians use the saved sheet only, never marks that are still being changed
+  // One letter per student per day, covering all shifts. Only saved sheets count, never marks still being changed
   const [letterFor, setLetterFor] = useState(null); // null | 'all' | student id
   const guardianLetters = useMemo(() => {
-    const entry = JSON.parse(sheetVersion);
-    if (!currentClass || !entry?.records) return [];
-    const month = getMonthlyAttendanceReport(currentClass, dateISO.slice(0, 7), shift);
+    if (!currentClass) return [];
+    const missed = ['absent', 'permission'];
+    const saved = getStoredAttendance()[dateISO] || {};
+    const month = getMonthlyAttendanceReport(currentClass, dateISO.slice(0, 7));
     return month.rows
-      .filter(r => ['absent', 'permission'].includes(entry.records[r.student.id]))
+      .filter(r => missed.includes(r.byDate[dateISO]))
       .map(r => {
         const upToDay = month.dates.filter(d => d <= dateISO).map(d => r.byDate[d]);
         return {
           student: r.student,
-          status: entry.records[r.student.id],
-          note: String(entry.notes?.[r.student.id] || '').trim(),
+          status: r.byDate[dateISO],
+          shifts: SHIFT_DEFS.map(s => {
+            const entry = saved[getAttendanceKey(currentClass.id, s.id)];
+            return {
+              id: s.id,
+              label: s.label,
+              status: entry?.records?.[r.student.id],
+              note: String(entry?.notes?.[r.student.id] || '').trim()
+            };
+          }).filter(s => missed.includes(s.status)),
           absentDays: upToDay.filter(s => s === 'absent').length,
           leaveDays: upToDay.filter(s => s === 'permission').length
         };
       });
-  }, [currentClass, dateISO, shift, sheetVersion]);
+  }, [currentClass, dateISO, dataVersion, sheetVersion]);
 
   const allCheckIns = useMemo(() => getStoredStaffCheckIns(), [dataVersion]);
   const allLeaveRequests = useMemo(() => getStoredLeaveRequests(), [dataVersion]);
@@ -1375,14 +1387,7 @@ export default function AttendanceView({
       leaveType: created.leaveType,
       substituteTeacher: created.substituteTeacher,
       time: getNowTimeHHMM(),
-      shiftLabel:
-        created.shiftScope === 'morning'
-          ? 'វេនព្រឹក'
-          : created.shiftScope === 'noon'
-            ? 'វេនថ្ងៃត្រង់'
-            : created.shiftScope === 'afternoon'
-              ? 'វេនរសៀល'
-              : 'ពេញមួយថ្ងៃ',
+      shiftLabel: leaveShiftLabel(created.shiftScope),
       note: created.reason
     });
     showToast('បានដាក់ពាក្យស្នើសុំច្បាប់ជូនលោកនាយករួចរាល់!');
@@ -2447,7 +2452,7 @@ export default function AttendanceView({
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold"
                       >
                         <Mail className="w-4 h-4" />
-                        <span>លិខិតជូនអាណាព្យាបាល ({toKhmerNum(guardianLetters.length)})</span>
+                        <span>លិខិតអាណាព្យាបាលប្រចាំថ្ងៃ ({toKhmerNum(guardianLetters.length)})</span>
                       </button>
                     )}
                     <ExportButtons
@@ -2807,7 +2812,7 @@ export default function AttendanceView({
                       )}
 
                       {(cur === 'absent' || cur === 'permission') &&
-                        (guardianLetters.some(l => l.student.id === st.id && l.status === cur) ? (
+                        (guardianLetters.some(l => l.student.id === st.id && l.shifts.some(s => s.id === shift && s.status === cur)) ? (
                           <button
                             type="button"
                             onClick={() => setLetterFor(st.id)}
@@ -3580,7 +3585,7 @@ export default function AttendanceView({
                   : 'ដាក់ពាក្យស្នើសុំច្បាប់ និងតាមដានស្ថានភាពការអនុញ្ញាតពីលោកនាយក'}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {visibleLeaves.length > 0 && (
                 <ExportButtons
                   filename={`RSR_LeaveRequests_${getTodayISO()}`}
@@ -3592,7 +3597,7 @@ export default function AttendanceView({
               <button
                 type="button"
                 onClick={openLeaveModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#9333ea] to-[#7e22ce] hover:from-[#7e22ce] hover:to-[#6b21a8] text-white text-xs sm:text-sm font-bold shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#053463] hover:bg-[#084482] text-white text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>ដាក់ពាក្យសុំច្បាប់ថ្មី</span>
@@ -3652,14 +3657,7 @@ export default function AttendanceView({
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {visibleLeaves.map(lv => {
-                const shiftText =
-                  lv.shiftScope === 'morning'
-                    ? 'វេនព្រឹក'
-                    : lv.shiftScope === 'noon'
-                      ? 'វេនថ្ងៃត្រង់'
-                      : lv.shiftScope === 'afternoon'
-                        ? 'វេនរសៀល'
-                        : 'ពេញមួយថ្ងៃ';
+                const shiftText = leaveShiftLabel(lv.shiftScope);
                 // Leave fairness rule: only the applicant can withdraw their own PENDING leave;
                 // once approved/rejected, NO ONE (including Director) can edit or delete it!
                 const canDelete = (lv.teacherId === user?.id || lv.teacherName === user?.name) && lv.status === 'pending';
@@ -3776,8 +3774,15 @@ export default function AttendanceView({
                           </button>
                         </div>
                       )}
-                      {canDelete && (
-                        <div className="flex justify-end">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setLeaveLetter(lv)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#053463] hover:bg-[#084482] text-white text-[11px] font-bold"
+                        >
+                          <FileText className="w-3.5 h-3.5" /> មើលលិខិតផ្លូវការ
+                        </button>
+                        {canDelete && (
                           <button
                             type="button"
                             onClick={() => {
@@ -3788,8 +3793,8 @@ export default function AttendanceView({
                           >
                             <Trash2 className="w-3.5 h-3.5" /> លុប / បោះបង់
                           </button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </article>
                 );
@@ -3890,9 +3895,9 @@ export default function AttendanceView({
         <div className="fixed inset-0 z-[1200] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
           <form
             onSubmit={handleSubmitLeaveRequest}
-            className="bg-white rounded-3xl border-2 border-violet-200 shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-3xl border border-[#d4a017]/60 shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150"
           >
-            <div className="bg-gradient-to-r from-[#053463] via-[#4c1d95] to-[#7e22ce] text-white px-5 sm:px-7 py-4 sm:py-5 relative">
+            <div className="bg-[#053463] border-b-4 border-[#d4a017] text-white px-5 sm:px-7 py-4 sm:py-5 relative">
               <button
                 type="button"
                 onClick={() => setShowLeaveModal(false)}
@@ -3904,9 +3909,9 @@ export default function AttendanceView({
                 <img src="./logo.png" alt="RSR" className="w-11 h-11 rounded-full bg-white p-0.5 object-contain shrink-0" />
                 <div>
                   <h3 className="font-moul text-sm sm:text-base text-[#FFDE59] leading-snug">
-                    លិខិតស្នើសុំច្បាប់
+                    ពាក្យសុំច្បាប់ឈប់សម្រាក
                   </h3>
-                  <p className="text-xs text-purple-100 mt-0.5">
+                  <p className="text-xs text-blue-100 mt-0.5">
                     {user?.name} • {schoolSettings.schoolNameKh || 'សាលាចំណេះទូទៅ អ.អេស.អ'}
                   </p>
                 </div>
@@ -3925,8 +3930,8 @@ export default function AttendanceView({
                       onClick={() => setLeaveForm(p => ({ ...p, leaveType: t }))}
                       className={`px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition ${
                         leaveForm.leaveType === t
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-violet-50'
+                          ? 'bg-[#053463] text-white border-[#053463] shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
                       }`}
                     >
                       {t}
@@ -3992,9 +3997,11 @@ export default function AttendanceView({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-violet-500 text-sm font-bold"
                   >
                     <option value="full">ពេញមួយថ្ងៃ</option>
-                    <option value="morning">វេនព្រឹក (07:00-11:00)</option>
-                    <option value="noon">វេនថ្ងៃត្រង់ (10:30-14:00)</option>
-                    <option value="afternoon">វេនរសៀល (13:00-17:00)</option>
+                    {configuredShiftDefs.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {leaveShiftLabel(s.id)} ({s.hours})
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -4036,8 +4043,24 @@ export default function AttendanceView({
                   បោះបង់
                 </button>
                 <button
+                  type="button"
+                  onClick={() =>
+                    setLeaveLetter({
+                      ...leaveForm,
+                      id: 'draft',
+                      teacherId: user?.id,
+                      teacherName: user?.name || '',
+                      days: Math.max(1, Math.round((new Date(leaveForm.endDate) - new Date(leaveForm.startDate)) / 86400000) + 1)
+                    })
+                  }
+                  className="sm:flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-[#d4a017] bg-amber-50 hover:bg-amber-100 text-[#053463] text-sm font-bold"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>មើលលិខិត</span>
+                </button>
+                <button
                   type="submit"
-                  className="sm:flex-[1.5] inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-gradient-to-r from-[#9333ea] to-[#7e22ce] hover:from-[#7e22ce] hover:to-[#6b21a8] text-white text-sm font-bold shadow-md"
+                  className="sm:flex-[1.5] inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#053463] hover:bg-[#084482] text-white text-sm font-bold shadow-md"
                 >
                   <Send className="w-4 h-4" />
                   <span>ដាក់ពាក្យសុំច្បាប់</span>
@@ -4328,15 +4351,49 @@ export default function AttendanceView({
       )}
 
       {letterFor && guardianLetters.length > 0 && (
-        <GuardianLettersModal
-          letters={guardianLetters}
-          initialStudentId={letterFor === 'all' ? null : letterFor}
-          cls={currentClass}
-          dateISO={dateISO}
-          shiftLabel={activeShiftDef.label}
-          settings={schoolSettings}
-          directorName={getDirectorInfo(teachers).name}
+        <LettersModal
+          title={`លិខិតអាណាព្យាបាលប្រចាំថ្ងៃ ${formatDisplayDate(dateISO)}`}
+          letters={guardianLetters.map(l => ({
+            id: l.student.id,
+            name: l.student.name,
+            filename: `RSR_Letter_${l.student.name}_${dateISO}`,
+            sheet: (
+              <GuardianLetter
+                letter={l}
+                cls={currentClass}
+                dateISO={dateISO}
+                settings={schoolSettings}
+                directorName={directorInfo.name}
+              />
+            )
+          }))}
+          initialId={letterFor === 'all' ? null : letterFor}
+          batchName={`RSR_Letters_${currentClass?.name || 'Class'}_${dateISO}`}
           onClose={() => setLetterFor(null)}
+        />
+      )}
+
+      {leaveLetter && (
+        <LettersModal
+          title="ពាក្យសុំច្បាប់"
+          letters={[
+            {
+              id: leaveLetter.id,
+              name: leaveLetter.teacherName,
+              filename: `RSR_Leave_${leaveLetter.teacherName}_${leaveLetter.startDate}`,
+              sheet: (
+                <StaffLeaveLetter
+                  leave={leaveLetter}
+                  teacher={
+                    teachers.find(t => t.id === leaveLetter.teacherId) || (leaveLetter.teacherId === user?.id ? user : null)
+                  }
+                  settings={schoolSettings}
+                  directorName={directorInfo.name}
+                />
+              )
+            }
+          ]}
+          onClose={() => setLeaveLetter(null)}
         />
       )}
 

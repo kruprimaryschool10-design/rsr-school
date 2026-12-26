@@ -53,6 +53,14 @@ export function getKhmerLunarSolar(dateInput = null, location = 'ត្បូង
   };
 }
 
+const WEEKDAYS = ['អាទិត្យ', 'ចន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
+
+/** Formal date with its weekday (e.g. "ថ្ងៃសៅរ៍ ទី២៦ ខែធ្នូ ឆ្នាំ២០២៦") */
+export function formatKhmerFullDate(dateInput) {
+  const { y, m, d } = parseLocalDate(dateInput);
+  return `ថ្ងៃ${WEEKDAYS[new Date(y, m - 1, d).getDay()]} ទី${toKhmerNum(d)} ខែ${KHMER_MONTHS[m - 1]} ឆ្នាំ${toKhmerNum(y)}`;
+}
+
 /** Format YYYY-MM in clean Khmer (e.g. "ខែធ្នូ ឆ្នាំ២០២៦") */
 export function formatKhmerMonthOnly(yearMonth) {
   if (!yearMonth || !/^\d{4}-\d{2}$/.test(yearMonth)) {

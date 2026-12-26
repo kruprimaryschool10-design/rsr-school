@@ -1,35 +1,36 @@
 import React from 'react';
-import { formatKhmerMonthOnly, getKhmerLunarSolar } from '../../utils/khmerDate';
+import { formatKhmerFullDate, formatKhmerMonthOnly } from '../../utils/khmerDate';
 import { toKhmerNum } from '../../data/schoolData';
 import SheetLetterhead from './SheetLetterhead';
 import SheetSignatures from './SheetSignatures';
 import SheetFooter from './SheetFooter';
 
-const WEEKDAYS = ['អាទិត្យ', 'ចន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
+const STATUS = {
+  absent: { text: 'អវត្តមានឥតច្បាប់', color: 'text-[#c81e1e]' },
+  permission: { text: 'មានច្បាប់', color: 'text-violet-700' }
+};
 
-function formalDate(dateISO) {
-  const { dayKh, monthKh, yearKh } = getKhmerLunarSolar(dateISO);
-  const weekday = WEEKDAYS[new Date(`${dateISO}T00:00:00`).getDay()];
-  return `ថ្ងៃ${weekday} ទី${dayKh} ខែ${monthKh} ឆ្នាំ${yearKh}`;
-}
-
-/** Official A4 letter telling a guardian that a student was absent or on leave. */
-export default function GuardianLetter({ letter, cls, dateISO, shiftLabel, settings, directorName, className = '' }) {
-  const { student, status, note, absentDays, leaveDays } = letter;
+/**
+ * Official A4 daily letter telling a guardian that a student was absent or on leave.
+ * One letter per student per day: every shift the student missed that day is listed on it.
+ */
+export default function GuardianLetter({ letter, cls, dateISO, settings, directorName }) {
+  const { student, status, shifts, absentDays, leaveDays } = letter;
   const isLeave = status === 'permission';
-  const day = formalDate(dateISO);
+  const day = formatKhmerFullDate(dateISO);
   const teacher = cls?.teacher && cls.teacher !== 'គ្មានគ្រូបង្រៀន' ? cls.teacher : '';
+  const note = [...new Set(shifts.map(s => s.note).filter(Boolean))].join('។ ');
   const label = 'border border-[#053463]/25 bg-[#f1f5fb] px-3 py-2 text-[#053463] font-bold whitespace-nowrap w-[1%]';
   const value = 'border border-[#053463]/25 px-3 py-2 font-bold';
 
   return (
     <article
-      className={`guardian-letter rsr-a4-page print-sheet bg-white mx-auto border border-slate-200/90 px-11 py-8 w-[210mm] max-w-full space-y-4 font-doc-body text-[13.5px] leading-[2] text-slate-900 ${className}`}
+      className={`rsr-letter rsr-a4-page print-sheet bg-white mx-auto border border-slate-200/90 px-11 py-8 w-[210mm] max-w-full space-y-4 font-doc-body text-[13.5px] leading-[2] text-slate-900`}
     >
       <SheetLetterhead
         settings={settings}
-        titleKh="លិខិតជូនដំណឹងអាណាព្យាបាលសិស្ស"
-        subtitleEn={isLeave ? 'Notice to Guardian: Student Leave' : 'Notice to Guardian: Student Absence'}
+        titleKh="លិខិតជូនដំណឹងប្រចាំថ្ងៃ"
+        subtitleEn={isLeave ? 'Daily Notice to Guardian: Student Leave' : 'Daily Notice to Guardian: Student Absence'}
       />
 
       <div>
@@ -67,14 +68,22 @@ export default function GuardianLetter({ letter, cls, dateISO, shiftLabel, setti
           </tr>
           <tr>
             <td className={label}>វេន</td>
-            <td className={value}>{shiftLabel}</td>
+            <td className={value}>{shifts.map(s => s.label).join(' និង ')}</td>
             <td className={label}>ម៉ោងសិក្សា</td>
             <td className={value}>{cls?.timeLabel || '—'}</td>
           </tr>
           <tr>
             <td className={label}>ស្ថានភាព</td>
-            <td className={`${value} ${isLeave ? 'text-violet-700' : 'text-[#c81e1e]'}`}>
-              {isLeave ? 'មានច្បាប់' : 'អវត្តមានឥតច្បាប់'}
+            <td className={value}>
+              {shifts.every(s => s.status === status) ? (
+                <span className={STATUS[status].color}>{STATUS[status].text}</span>
+              ) : (
+                shifts.map(s => (
+                  <p key={s.id}>
+                    {s.label}៖ <span className={STATUS[s.status].color}>{STATUS[s.status].text}</span>
+                  </p>
+                ))
+              )}
             </td>
             <td className={label}>មូលហេតុ</td>
             <td className={value}>{note || (isLeave ? 'ពុំបានបញ្ជាក់' : 'ពុំទាន់ទទួលបានព័ត៌មាន')}</td>

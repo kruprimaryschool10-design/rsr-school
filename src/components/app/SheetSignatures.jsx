@@ -11,9 +11,11 @@ import SignatureDate from './SignatureDate';
  */
 export default function SheetSignatures({
   directorName = '',
+  directorTitle = 'បានឃើញ និងឯកភាព',
   rightTitle = 'គ្រូទទួលបន្ទុកថ្នាក់',
   rightName = '',
   location = 'ត្បូងឃ្មុំ',
+  date = null,
   showGuardian = false,
   compact = false
 }) {
@@ -35,7 +37,7 @@ export default function SheetSignatures({
       <div className="flex flex-col items-center">
         <div className="space-y-0">
           <p className={`font-m1 text-[#053463] leading-[1.55] ${compact ? 'text-[11.5px]' : 'text-[13.5px]'}`}>
-            បានឃើញ និងឯកភាព
+            {directorTitle}
           </p>
           <p className={`font-bold text-slate-700 leading-[1.4] ${compact ? 'text-[11.5px]' : 'text-[13px]'}`}>
             នាយកសាលា
@@ -64,7 +66,7 @@ export default function SheetSignatures({
       {/* Right: Teacher / Preparer */}
       <div className="flex flex-col items-center">
         <div className="space-y-0">
-          <SignatureDate location={location} className={compact ? 'text-[10px]' : 'text-[11.5px]'} />
+          <SignatureDate date={date} location={location} className={compact ? 'text-[10px]' : 'text-[11.5px]'} />
           <p className={`font-bold text-[#053463] leading-[1.4] ${compact ? 'text-[11.5px]' : 'text-[13px]'}`}>
             {rightTitle}
           </p>
