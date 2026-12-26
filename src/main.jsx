@@ -5,6 +5,7 @@ import './index.css';
 import { initPwaManager } from './utils/pwaManager';
 import { hydrateStorage } from './services/schoolStorage';
 import { hasSavedSession, resumeSession } from './services/cloudSession';
+import { leaveIfNothingSaved } from './moved';
 
 // Apply saved PLP-SMS-style font size preference before first paint
 try {
@@ -19,6 +20,7 @@ try {
 initPwaManager();
 
 async function boot() {
+  if (await leaveIfNothingSaved()) return;
   let signedIn = false;
   try {
     await hydrateStorage();

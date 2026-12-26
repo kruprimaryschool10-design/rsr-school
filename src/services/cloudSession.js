@@ -2,6 +2,7 @@
 import { supabase, isCloudConfigured, usernameToEmail } from './supabaseClient';
 import { createSyncEngine } from './syncEngine';
 import { schoolStorage, clearStorage, getMeta, setMeta } from './schoolStorage';
+import { leaveWhenAllSent } from '../moved';
 import { INITIAL_TEACHERS, getStoredTeachers, saveStoredTeachers } from '../data/schoolData';
 
 let engine = null;
@@ -30,6 +31,7 @@ function startEngine(role) {
     const run = async () => {
       engine = createSyncEngine({ supabase, role });
       engine.subscribe(emit);
+      engine.subscribe(leaveWhenAllSent);
       const first = await engine.start();
       if (role === 'developer' && first.status === 'ok' && !schoolStorage.getItem('rsr_teachers_list')) {
         saveStoredTeachers(INITIAL_TEACHERS);
