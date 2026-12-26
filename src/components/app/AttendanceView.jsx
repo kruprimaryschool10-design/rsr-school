@@ -36,6 +36,7 @@ import {
   Send,
   ExternalLink,
   Lock,
+  Mail,
   Trash2,
   Plus,
   CalendarDays
@@ -80,6 +81,7 @@ import SheetFooter from './SheetFooter';
 import SignatureDate from './SignatureDate';
 import A4SheetFrame from './A4SheetFrame';
 import OfficialAttendanceSheet from './OfficialAttendanceSheet';
+import GuardianLettersModal from './GuardianLettersModal';
 
 function getNowTimeHHMM() {
   const now = new Date();
@@ -549,6 +551,26 @@ export default function AttendanceView({
     }
     setIsDirty(false);
   }, [currentClass?.id, shiftStorageKey, dateISO, sheetVersion]);
+
+  // Letters to guardians use the saved sheet only, never marks that are still being changed
+  const [letterFor, setLetterFor] = useState(null); // null | 'all' | student id
+  const guardianLetters = useMemo(() => {
+    const entry = JSON.parse(sheetVersion);
+    if (!currentClass || !entry?.records) return [];
+    const month = getMonthlyAttendanceReport(currentClass, dateISO.slice(0, 7), shift);
+    return month.rows
+      .filter(r => ['absent', 'permission'].includes(entry.records[r.student.id]))
+      .map(r => {
+        const upToDay = month.dates.filter(d => d <= dateISO).map(d => r.byDate[d]);
+        return {
+          student: r.student,
+          status: entry.records[r.student.id],
+          note: String(entry.notes?.[r.student.id] || '').trim(),
+          absentDays: upToDay.filter(s => s === 'absent').length,
+          leaveDays: upToDay.filter(s => s === 'permission').length
+        };
+      });
+  }, [currentClass, dateISO, shift, sheetVersion]);
 
   const allCheckIns = useMemo(() => getStoredStaffCheckIns(), [dataVersion]);
   const allLeaveRequests = useMemo(() => getStoredLeaveRequests(), [dataVersion]);
@@ -2418,6 +2440,16 @@ export default function AttendanceView({
                         <span>មកទាំងអស់</span>
                       </button>
                     )}
+                    {guardianLetters.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setLetterFor('all')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold"
+                      >
+                        <Mail className="w-4 h-4" />
+                        <span>លិខិតជូនអាណាព្យាបាល ({toKhmerNum(guardianLetters.length)})</span>
+                      </button>
+                    )}
                     <ExportButtons
                       filename={`RSR_Attendance_${currentClass?.name || 'Class'}_${shift}_${dateISO}`}
                       target=".attendance-student-sheet"
@@ -2773,6 +2805,20 @@ export default function AttendanceView({
                           ))}
                         </div>
                       )}
+
+                      {(cur === 'absent' || cur === 'permission') &&
+                        (guardianLetters.some(l => l.student.id === st.id && l.status === cur) ? (
+                          <button
+                            type="button"
+                            onClick={() => setLetterFor(st.id)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            <span>លិខិតជូនអាណាព្យាបាល</span>
+                          </button>
+                        ) : (
+                          <p className="text-[10px] text-slate-400 text-center">រក្សាទុកវត្តមានសិន ដើម្បីចេញលិខិត</p>
+                        ))}
                     </div>
                   );
                 })}
@@ -4279,6 +4325,19 @@ export default function AttendanceView({
             </div>
           </div>
         </div>
+      )}
+
+      {letterFor && guardianLetters.length > 0 && (
+        <GuardianLettersModal
+          letters={guardianLetters}
+          initialStudentId={letterFor === 'all' ? null : letterFor}
+          cls={currentClass}
+          dateISO={dateISO}
+          shiftLabel={activeShiftDef.label}
+          settings={schoolSettings}
+          directorName={getDirectorInfo(teachers).name}
+          onClose={() => setLetterFor(null)}
+        />
       )}
 
       <LocationGuideModal

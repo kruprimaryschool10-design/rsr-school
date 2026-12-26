@@ -28,7 +28,7 @@ export default function SheetSignatures({
   return (
     <div
       className={`grid ${
-        showGuardian ? 'grid-cols-3 gap-4' : 'grid-cols-2 gap-8'
+        showGuardian ? 'grid-cols-[1fr_auto_1fr] gap-4' : 'grid-cols-2 gap-8'
       } items-stretch pt-2 break-inside-avoid text-center font-doc-body text-slate-900`}
     >
       {/* Left: Director */}

@@ -67,9 +67,10 @@ export default function SchoolLocationMap({
     overlaysRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
-    setTimeout(() => map.invalidateSize(), 120);
+    const sizeTimer = setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
+      clearTimeout(sizeTimer);
       map.remove();
       mapRef.current = null;
       overlaysRef.current = null;
