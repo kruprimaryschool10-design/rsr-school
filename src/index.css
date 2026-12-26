@@ -402,9 +402,16 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.2;
+  opacity: 0.26;
   pointer-events: none;
-  background: url("./assets/khmer/temples.svg") right bottom / min(100%, 760px) auto no-repeat;
+  background: url("./assets/khmer/phnom-penh-face-tower.svg") center bottom / 100% auto no-repeat;
+}
+@media (min-width: 1024px) {
+  /* Keep the drawing above the quote ribbon and between the name and the stats card */
+  .rsr-hero-banner::after { background-position: 58% calc(100% - 64px); background-size: auto 62%; }
+}
+@media (min-width: 1280px) {
+  .rsr-hero-banner::after { background-position: center bottom; background-size: auto 96%; }
 }
 
 .rsr-avatar-halo {
@@ -468,15 +475,15 @@
   background-size: 84px 84px;
 }
 
-.plp-banner-angkor {
+/* Four-face Ta Prohm tower and the Phnom Penh skyline */
+.plp-banner-city {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  aspect-ratio: 1200 / 330;
-  opacity: 0.8;
+  aspect-ratio: 1130 / 330;
   pointer-events: none;
-  background: url("./assets/khmer/temples.svg") center bottom / 100% auto no-repeat;
+  background: url("./assets/khmer/phnom-penh-face-tower.svg") center bottom / 100% auto no-repeat;
 }
 
 /* Rumduol, the national flower, in the top corners */

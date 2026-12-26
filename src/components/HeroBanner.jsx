@@ -3,9 +3,9 @@ import { MapPin, Sparkles } from 'lucide-react';
 
 export default function HeroBanner() {
   return (
-    <div className="plp-banner relative overflow-hidden text-white flex flex-col items-center justify-between p-6 sm:p-8 pb-28 sm:pb-36 text-center shadow-lg rounded-2xl lg:rounded-r-none lg:rounded-l-2xl h-full">
-      {/* Angkor Wat, Preah Vihear and Rumduol artwork */}
-      <div className="plp-banner-angkor" aria-hidden="true" />
+    <div className="plp-banner relative overflow-hidden text-white flex flex-col items-center justify-between p-6 sm:p-8 pb-32 sm:pb-40 text-center shadow-lg rounded-2xl lg:rounded-r-none lg:rounded-l-2xl h-full">
+      {/* Phnom Penh, four-face tower and Rumduol artwork */}
+      <div className="plp-banner-city" aria-hidden="true" />
       <div className="plp-banner-rumdul is-left" aria-hidden="true" />
       <div className="plp-banner-rumdul" aria-hidden="true" />
       
